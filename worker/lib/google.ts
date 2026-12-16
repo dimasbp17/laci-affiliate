@@ -4,6 +4,7 @@ import type { GoogleAccessToken } from "@shared/api-types";
 import type { Db } from "../db/client";
 import { googleTokens } from "../db/schema";
 import { decrypt, encrypt, importEncKey } from "./crypto";
+import { googleReauth } from "./drive-errors";
 import { HttpError } from "./http";
 
 /** Jangan minta scope Drive lebih luas dari drive.file (hanya file yang dipilih user lewat Picker). */
@@ -17,9 +18,6 @@ type GoogleEnv = Pick<CloudflareBindings, "GOOGLE_CLIENT_ID" | "GOOGLE_CLIENT_SE
 export function googleClient(env: GoogleEnv) {
   return new Google(env.GOOGLE_CLIENT_ID, env.GOOGLE_CLIENT_SECRET, `${env.APP_URL}/api/auth/google/callback`);
 }
-
-export const googleReauth = () =>
-  new HttpError(403, "google_reauth", "Akses Google perlu disambungkan ulang. Keluar, lalu masuk lagi dengan Google.");
 
 /** Enkripsi token dari Google untuk disimpan. */
 export async function encryptGoogleTokens(

@@ -27,3 +27,10 @@ export async function parseJson<S extends z.ZodType>(c: Context, schema: S): Pro
   }
   return result.data;
 }
+
+/** Id numerik dari parameter URL; tidak valid diperlakukan sama dengan tidak ditemukan. */
+export function parseId(raw: string, notFound: () => HttpError): number {
+  const id = Number(raw);
+  if (!Number.isSafeInteger(id) || id < 1) throw notFound();
+  return id;
+}

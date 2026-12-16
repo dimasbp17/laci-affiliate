@@ -140,6 +140,13 @@ Buat satu komponen `ResponsiveDialog` yang memilih Drawer/Dialog berdasarkan leb
 - Rasio 9:16 untuk video, 1:1 untuk foto. 2 kolom di mobile, 3–4 di desktop.
 - Di atas thumbnail: badge status di pojok kiri atas, ikon `Play` di tengah untuk video.
 - Di bawah: nama akun + platform, tanggal posting.
+- Klik kotak → dialog konten (`ResponsiveDialog`): pratinjau di atas (video lewat pemutar Drive, foto memakai thumbnail besar, link "Buka di Google Drive"), lalu status (toggle 3 pilihan), akun, platform, tanggal posting, caption, hashtag, tombol `outline` "Salin caption + hashtag". Primary: "Simpan konten".
+- Memilih akun mengisi platform dari akun itu. Status "Diposting" dengan tanggal kosong otomatis diisi hari ini.
+- Kalau file Drive tidak bisa dibuka, pesan error + langkah perbaikan menggantikan pratinjau; isian lain tetap bisa diubah.
+- Tombol "Tambah dari Drive" (primary) di kanan judul bagian Konten; saat konten kosong, tombol itu pindah ke keadaan kosong.
+
+### Akun posting
+- Bagian "Akun posting" di halaman Lainnya: daftar baris (nama akun + platform) dengan tombol ikon ubah & hapus; tambah/ubah lewat `ResponsiveDialog`.
 
 ### Hasil cek link
 - Satu baris per link: badge status · nama produk / potongan link · aksi kontekstual ("Simpan" untuk baru, "Lihat riwayat" untuk pernah, "Kenapa?" untuk tidak valid).
@@ -160,6 +167,7 @@ Buat satu komponen `ResponsiveDialog` yang memilih Drawer/Dialog berdasarkan leb
 ### Umpan balik
 - Toast (Sonner) untuk hasil aksi singkat: "Produk disimpan", "Caption disalin". Posisi atas-tengah di mobile, bawah-kanan di desktop.
 - Aksi hapus memakai dialog konfirmasi dengan tombol `destructive` dan kalimat yang menyebut apa yang dihapus. Tegaskan bahwa file di Google Drive tidak ikut terhapus.
+- Hapus dari dalam dialog yang sudah terbuka (mis. dialog konten): konfirmasi muncul inline di dialog itu, bukan dialog bertumpuk.
 
 ---
 

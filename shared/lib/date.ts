@@ -7,6 +7,12 @@ const short = new Intl.DateTimeFormat("id-ID", { timeZone: TIME_ZONE, day: "nume
 /** Nomor hari kalender WIB (untuk selisih hari). */
 const hariWIB = (d: Date) => Date.parse(ymd.format(d)) / 86_400_000;
 
+/** Tanggal kalender WIB "YYYY-MM-DD" dari sebuah instan. */
+export const toWIBDate = (d: Date | string = new Date()) => ymd.format(new Date(d));
+
+/** "YYYY-MM-DD" (WIB) → instan pukul 00.00 WIB, untuk kolom tanggal di DB. */
+export const wibDateToInstant = (date: string) => new Date(`${date}T00:00:00+07:00`);
+
 /** "12 Des 2026" */
 export const formatTanggal = (d: Date | string) => full.format(new Date(d));
 

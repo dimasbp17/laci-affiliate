@@ -1,10 +1,13 @@
-import { ExternalLink, FolderOpen, Loader2, Pencil, Trash2 } from "lucide-react";
+import { ExternalLink, FolderOpen, Loader2, Pencil, Plus, Trash2 } from "lucide-react";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { toast } from "sonner";
-import type { ProdukItem } from "@shared/api-types";
+import type { Konten, ProdukItem } from "@shared/api-types";
+import { tipeDariMime } from "@shared/konten";
 import { formatTanggal } from "@shared/lib/date";
 import { formatRupiah } from "@shared/lib/money";
+import { KontenDialog } from "@/components/konten-dialog";
+import { KontenTile } from "@/components/konten-tile";
 import { PageHeader } from "@/components/page-header";
 import { ProdukFields } from "@/components/produk-fields";
 import { ResponsiveDialog } from "@/components/responsive-dialog";
@@ -12,6 +15,8 @@ import { EmptyState, ErrorState } from "@/components/states";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { errorMessage } from "@/lib/api";
+import { pilihDariDrive } from "@/lib/google-picker";
+import { useKontenProduk, useTambahKonten } from "@/lib/konten";
 import {
   formDariProduk,
   useHapusProduk,
@@ -59,16 +64,72 @@ export function ProdukDetailPage() {
       ) : (
         <>
           <InfoProduk produk={q.data} />
-          <section className="flex flex-col gap-3">
-            <h2 className="text-base font-semibold">Konten</h2>
-            {/* shortcut: placeholder; konten dari Google Drive dibuat di fase 3. */}
-            <EmptyState icon={FolderOpen} title="Belum ada konten. Tambah dari Google Drive hadir di fase 3." />
-          </section>
+          <KontenSection produkId={q.data.id} />
           <HapusProduk produk={q.data} />
           <UbahProdukDialog key={q.data.updatedAt} produk={q.data} open={ubahOpen} onOpenChange={setUbahOpen} />
         </>
       )}
     </>
+  );
+}
+
+function KontenSection({ produkId }: { produkId: number }) {
+  const q = useKontenProduk(produkId);
+  const tambah = useTambahKonten(produkId);
+  const [membuka, setMembuka] = useState(false);
+  const [dibuka, setDibuka] = useState<Konten | null>(null);
+
+  async function tambahDariDrive() {
+    setMembuka(true);
+    try {
+      const files = await pilihDariDrive();
+      if (!files) return;
+      const media = files.filter((f) => tipeDariMime(f.mimeType));
+      if (media.length < files.length) toast.error("File selain video dan foto dilewati");
+      if (media.length === 0) return;
+      const { ditambah } = await tambah.mutateAsync(media);
+      toast.success(ditambah ? `${ditambah} konten ditambahkan` : "Semua file itu sudah ada di produk ini");
+    } catch (err) {
+      toast.error(errorMessage(err));
+    } finally {
+      setMembuka(false);
+    }
+  }
+
+  const tombolTambah = (
+    <Button onClick={tambahDariDrive} disabled={membuka}>
+      {membuka ? <Loader2 className="animate-spin" aria-hidden="true" /> : <Plus aria-hidden="true" />}
+      Tambah dari Drive
+    </Button>
+  );
+
+  return (
+    <section className="flex flex-col gap-3">
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="text-base font-semibold">Konten</h2>
+        {q.data && q.data.length > 0 && tombolTambah}
+      </div>
+      {q.isPending ? (
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">
+          {[0, 1].map((i) => (
+            <Skeleton key={i} className="aspect-9/16 w-full rounded-lg" />
+          ))}
+        </div>
+      ) : q.isError ? (
+        <ErrorState error={q.error} onRetry={() => q.refetch()} />
+      ) : q.data.length === 0 ? (
+        <EmptyState icon={FolderOpen} title="Belum ada konten untuk produk ini." action={tombolTambah} />
+      ) : (
+        <ul className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">
+          {q.data.map((k) => (
+            <li key={k.id}>
+              <KontenTile konten={k} onOpen={() => setDibuka(k)} />
+            </li>
+          ))}
+        </ul>
+      )}
+      {dibuka && <KontenDialog key={dibuka.id} konten={dibuka} onClose={() => setDibuka(null)} />}
+    </section>
   );
 }
 

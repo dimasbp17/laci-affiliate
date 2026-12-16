@@ -10,7 +10,7 @@ Satu Cloudflare Worker (`worker/index.ts`, Hono) melayani `/api/*`; frontend Rea
 |---|---|
 | `worker/` | API Hono: `routes/` per fitur, `lib/` (sesi, crypto AES-GCM, Google OAuth/token, http error), `db/schema.ts` |
 | `src/` | React 19: `pages/` (lazy di `router.tsx`), `components/ui/` (shadcn, tambah via CLI), `components/` (StatusBadge, ResponsiveDialog, states, layout) |
-| `shared/` | Dipakai FE & BE (alias `@shared`): `api-types.ts`, `access.ts`, nanti `schemas.ts` (zod), `shopee.ts`, `lib/` |
+| `shared/` | Dipakai FE & BE (alias `@shared`): `api-types.ts`, `access.ts`, `schemas.ts` (zod), `shopee.ts`, `konten.ts` (platform/status/tipe), `lib/` |
 | `migrations/` | SQL dari drizzle-kit |
 
 ## Perintah
@@ -26,4 +26,6 @@ Satu Cloudflare Worker (`worker/index.ts`, Hono) melayani `/api/*`; frontend Rea
 - Auth: Google OAuth + PKCE (arctic), scope maksimal `drive.file`. Sesi = token acak di cookie `laci_sid` (HttpOnly, Lax), hash SHA-256 di D1. Token Google dienkripsi AES-GCM dengan `TOKEN_ENC_KEY`.
 - Endpoint publik hanya yang ada di `PUBLIC_PATHS` (`worker/index.ts`).
 - Teks UI Bahasa Indonesia, "kamu", huruf kapital hanya di awal kalimat. Zona waktu Asia/Jakarta.
+- Google Drive: hanya lewat `worker/lib/drive.ts` (token pengguna); error Drive dipetakan ke pesan ramah di `drive-errors.ts`. `thumbnailLink` tidak pernah disimpan.
+- `VITE_*` publik dibaca dari `.dev.vars` oleh `vite.config.ts`.
 - Shortcut yang disengaja ditandai komentar `shortcut: <batas>, <kapan diganti>`.

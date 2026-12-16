@@ -1,29 +1,46 @@
-import { and, desc, eq, getTableColumns, inArray } from "drizzle-orm";
+import { and, desc, eq, getTableColumns, inArray, sql } from "drizzle-orm";
 import { Hono } from "hono";
-import { cekLinkSchema, MAX_CEK_LINKS, produkBulkCreateSchema, produkFieldsSchema } from "@shared/schemas";
-import { produkLinkAsli } from "@shared/shopee";
 import type { HasilCek, ProdukItem } from "@shared/api-types";
-import { produk } from "../db/schema";
-import { HttpError, parseJson } from "../lib/http";
+import { tipeDariMime } from "@shared/konten";
+import { cekLinkSchema, kontenTambahSchema, MAX_CEK_LINKS, produkBulkCreateSchema, produkFieldsSchema } from "@shared/schemas";
+import { produkLinkAsli } from "@shared/shopee";
+import type { Db } from "../db/client";
+import { konten, produk } from "../db/schema";
+import { HttpError, parseId, parseJson } from "../lib/http";
 import { resolveShopeeLink } from "../lib/resolve-link";
 import type { AppEnv } from "../types";
+import { selectKonten } from "./konten";
 
 export const produkRoutes = new Hono<AppEnv>();
 
 const { userId: _userId, ...kolom } = getTableColumns(produk);
 
-// shortcut: ringkasan konten selalu kosong; diisi dari tabel konten di fase 3.
-const denganRingkasan = <T extends object>(p: T) => ({
-  ...p,
-  ringkasan: { jumlahKonten: 0, terakhirDiposting: null, akun: null },
-});
+/**
+ * Ringkasan riwayat konten per produk: subquery berkorelasi ke "produk"."id".
+ * Ditulis dengan alias eksplisit karena Drizzle tidak memberi nama tabel pada kolom query satu tabel
+ * (tanpa alias, "id" di dalam subquery jadi ambigu).
+ */
+const ringkasan = {
+  jumlahKonten: sql<number>`(select count(*) from konten k where k.produk_id = "produk"."id")`,
+  terakhirDiposting: sql<Date | null>`(select max(k.tanggal_posting) from konten k where k.produk_id = "produk"."id" and k.status = 'diposting')`.mapWith(
+    konten.tanggalPosting,
+  ),
+  akun: sql<string | null>`(select a.nama_akun from konten k join akun a on a.id = k.akun_id where k.produk_id = "produk"."id" and k.status = 'diposting' order by k.tanggal_posting desc, k.id desc limit 1)`,
+  kontenTerbaruId: sql<number | null>`(select k.id from konten k where k.produk_id = "produk"."id" order by k.created_at desc, k.id desc limit 1)`,
+};
+const kolomLengkap = { ...kolom, ringkasan };
+const RINGKASAN_KOSONG = { jumlahKonten: 0, terakhirDiposting: null, akun: null, kontenTerbaruId: null };
 
 const produkTidakAda = () => new HttpError(404, "produk_not_found", "Produk tidak ditemukan. Mungkin sudah dihapus.");
 
-function parseId(raw: string): number {
-  const id = Number(raw);
-  if (!Number.isSafeInteger(id) || id < 1) throw produkTidakAda();
-  return id;
+async function ambilProduk(db: Db, id: number, userId: number) {
+  const row = await db
+    .select(kolomLengkap)
+    .from(produk)
+    .where(and(eq(produk.id, id), eq(produk.userId, userId)))
+    .get();
+  if (!row) throw produkTidakAda();
+  return row;
 }
 
 /**
@@ -40,10 +57,10 @@ produkRoutes.post("/cek", async (c) => {
 
   const resolved = await Promise.all(links.map((l) => resolveShopeeLink(l)));
   const itemIds = [...new Set(resolved.flatMap((r) => (r.ok ? [r.itemId] : [])))];
-  const db = c.get("db");
   const existing = itemIds.length
-    ? await db
-        .select(kolom)
+    ? await c
+        .get("db")
+        .select(kolomLengkap)
         .from(produk)
         .where(and(eq(produk.userId, c.get("user").id), inArray(produk.itemId, itemIds)))
     : [];
@@ -63,8 +80,7 @@ produkRoutes.post("/cek", async (c) => {
     const p = byKey.get(key);
     const ids = { link, shopId: r.shopId, itemId: r.itemId };
     // Date di baris DB menjadi ISO string saat dikirim sebagai JSON, sesuai tipe ProdukItem.
-    const item = p && (denganRingkasan(p) as unknown as ProdukItem);
-    hasil.push(item ? { status: "sudah_ada", ...ids, produk: item } : { status: "baru", ...ids });
+    hasil.push(p ? { status: "sudah_ada", ...ids, produk: p as unknown as ProdukItem } : { status: "baru", ...ids });
   });
   return c.json({ hasil });
 });
@@ -73,11 +89,11 @@ produkRoutes.get("/", async (c) => {
   // shortcut: semua produk sekaligus tanpa paginasi; tambah paginasi kalau sudah ratusan produk.
   const rows = await c
     .get("db")
-    .select(kolom)
+    .select(kolomLengkap)
     .from(produk)
     .where(eq(produk.userId, c.get("user").id))
     .orderBy(desc(produk.createdAt), desc(produk.id));
-  return c.json({ produk: rows.map(denganRingkasan) });
+  return c.json({ produk: rows });
 });
 
 /** Simpan satu atau banyak produk. Yang sudah ada (user, shop, item sama) dilewati, tidak ditimpa. */
@@ -94,42 +110,65 @@ produkRoutes.post("/", async (c) => {
       .returning(kolom),
   );
   const results = await db.batch(queries as [(typeof queries)[number], ...typeof queries]);
-  return c.json({ produk: results.flat().map(denganRingkasan) }, 201);
+  return c.json({ produk: results.flat().map((p) => ({ ...p, ringkasan: RINGKASAN_KOSONG })) }, 201);
 });
 
 produkRoutes.get("/:id", async (c) => {
-  const row = await c
-    .get("db")
-    .select(kolom)
-    .from(produk)
-    .where(and(eq(produk.id, parseId(c.req.param("id"))), eq(produk.userId, c.get("user").id)))
-    .get();
-  if (!row) throw produkTidakAda();
-  return c.json({ produk: denganRingkasan(row) });
+  return c.json({ produk: await ambilProduk(c.get("db"), parseId(c.req.param("id"), produkTidakAda), c.get("user").id) });
 });
 
 produkRoutes.put("/:id", async (c) => {
-  const id = parseId(c.req.param("id"));
+  const id = parseId(c.req.param("id"), produkTidakAda);
   const body = await parseJson(c, produkFieldsSchema);
-  const row = await c
-    .get("db")
+  const db = c.get("db");
+  const updated = await db
     .update(produk)
     .set({ ...body, updatedAt: new Date() })
     .where(and(eq(produk.id, id), eq(produk.userId, c.get("user").id)))
-    .returning(kolom)
+    .returning({ id: produk.id })
     .get();
-  if (!row) throw produkTidakAda();
-  return c.json({ produk: denganRingkasan(row) });
+  if (!updated) throw produkTidakAda();
+  return c.json({ produk: await ambilProduk(db, id, c.get("user").id) });
 });
 
-/** Data konten ikut terhapus lewat foreign key (fase 3). File di Google Drive tidak disentuh. */
+/** Data konten ikut terhapus lewat foreign key. File di Google Drive tidak disentuh. */
 produkRoutes.delete("/:id", async (c) => {
   const row = await c
     .get("db")
     .delete(produk)
-    .where(and(eq(produk.id, parseId(c.req.param("id"))), eq(produk.userId, c.get("user").id)))
+    .where(and(eq(produk.id, parseId(c.req.param("id"), produkTidakAda)), eq(produk.userId, c.get("user").id)))
     .returning({ id: produk.id })
     .get();
   if (!row) throw produkTidakAda();
   return c.json({ ok: true });
+});
+
+/* ---------- Konten per produk ---------- */
+
+produkRoutes.get("/:id/konten", async (c) => {
+  const db = c.get("db");
+  const userId = c.get("user").id;
+  const id = parseId(c.req.param("id"), produkTidakAda);
+  await ambilProduk(db, id, userId);
+  const rows = await selectKonten(db, userId, eq(konten.produkId, id)).orderBy(desc(konten.createdAt), desc(konten.id));
+  return c.json({ konten: rows });
+});
+
+/** Simpan file yang dipilih lewat Google Picker. File yang sudah ada di produk ini dilewati. */
+produkRoutes.post("/:id/konten", async (c) => {
+  const db = c.get("db");
+  const userId = c.get("user").id;
+  const produkId = parseId(c.req.param("id"), produkTidakAda);
+  const { files } = await parseJson(c, kontenTambahSchema);
+  await ambilProduk(db, produkId, userId);
+
+  const queries = files.map((f) =>
+    db
+      .insert(konten)
+      .values({ ...f, userId, produkId, tipe: tipeDariMime(f.mimeType)! })
+      .onConflictDoNothing()
+      .returning({ id: konten.id }),
+  );
+  const results = await db.batch(queries as [(typeof queries)[number], ...typeof queries]);
+  return c.json({ ditambah: results.flat().length }, 201);
 });

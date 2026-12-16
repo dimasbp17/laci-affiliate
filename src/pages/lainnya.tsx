@@ -1,4 +1,5 @@
 import { LogOut, Palette } from "lucide-react";
+import { AkunSection } from "@/components/akun-section";
 import { Link } from "react-router";
 import { Avatar } from "@/components/layout/app-sidebar";
 import { PageHeader } from "@/components/page-header";
@@ -6,7 +7,7 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { useLogout, useMe } from "@/lib/auth";
 
-/** Profil, tema, keluar. Pengaturan akun & template ditambah di fase berikutnya. */
+/** Profil, akun posting, tema, keluar. Template caption ditambah di fase berikutnya. */
 export function LainnyaPage() {
   const me = useMe();
   const logout = useLogout();
@@ -20,6 +21,8 @@ export function LainnyaPage() {
           <p className="truncate text-xs text-muted-foreground">{me.email}</p>
         </div>
       </section>
+
+      <AkunSection />
 
       <section className="flex flex-col gap-3">
         <h2 className="text-base font-semibold">Tampilan</h2>

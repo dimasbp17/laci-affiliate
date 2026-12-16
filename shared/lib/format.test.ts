@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatTanggal, formatTanggalRelatif } from "./date.ts";
+import { formatTanggal, formatTanggalRelatif, toWIBDate, wibDateToInstant } from "./date.ts";
 import { formatRupiah, parseRupiahInput } from "./money.ts";
 
 describe("uang", () => {
@@ -20,6 +20,11 @@ describe("uang", () => {
 describe("tanggal WIB", () => {
   // 16 Des 2026 10.00 WIB
   const now = new Date("2026-12-16T03:00:00Z");
+  it("tanggal kalender WIB bolak-balik", () => {
+    expect(toWIBDate(new Date("2026-12-15T18:00:00Z"))).toBe("2026-12-16");
+    expect(wibDateToInstant("2026-12-16").toISOString()).toBe("2026-12-15T17:00:00.000Z");
+    expect(toWIBDate(wibDateToInstant("2026-01-01"))).toBe("2026-01-01");
+  });
   it("format lengkap", () => {
     expect(formatTanggal("2026-12-12T05:00:00Z")).toBe("12 Des 2026");
   });

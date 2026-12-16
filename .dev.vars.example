@@ -6,6 +6,6 @@ TOKEN_ENC_KEY=
 # Alamat aplikasi tanpa garis miring di akhir. Redirect URI OAuth = APP_URL + /api/auth/google/callback
 APP_URL=http://localhost:5173
 
-# Publik (frontend, untuk Google Picker di fase 3)
+# Publik: ikut ke kode frontend (Google Picker). API key dibatasi ke Picker API; APP_ID = project number (angka).
 VITE_GOOGLE_API_KEY=
 VITE_GOOGLE_APP_ID=

@@ -15,6 +15,13 @@
       "when": 1797408120991,
       "tag": "0001_produk",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1797409369767,
+      "tag": "0002_konten",
+      "breakpoints": true
     }
   ]
 }

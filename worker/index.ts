@@ -5,8 +5,10 @@ import type { ApiErrorBody } from "@shared/api-types";
 import { getDb } from "./db/client";
 import { HttpError } from "./lib/http";
 import { readSession } from "./lib/session";
+import { akunRoutes } from "./routes/akun";
 import { authRoutes } from "./routes/auth";
 import { googleRoutes } from "./routes/google";
+import { kontenRoutes } from "./routes/konten";
 import { produkRoutes } from "./routes/produk";
 import type { AppEnv } from "./types";
 
@@ -48,6 +50,8 @@ app.get("/health", async (c) => {
 app.route("/auth", authRoutes);
 app.route("/google", googleRoutes);
 app.route("/produk", produkRoutes);
+app.route("/konten", kontenRoutes);
+app.route("/akun", akunRoutes);
 
 app.notFound((c) => c.json<ApiErrorBody>({ error: { code: "not_found", message: "Tidak ditemukan" } }, 404));
 

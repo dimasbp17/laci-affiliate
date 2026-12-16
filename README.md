@@ -21,10 +21,10 @@
    - Authorized JavaScript origins: `http://localhost:5173` dan `https://laci.dimasbp.my.id`
    - Authorized redirect URIs: `http://localhost:5173/api/auth/google/callback` dan `https://laci.dimasbp.my.id/api/auth/google/callback`
    - Salin **Client ID** dan **Client secret**.
-5. **Credentials → Create credentials → API key** (untuk Google Picker, dipakai mulai fase 3):
+5. **Credentials → Create credentials → API key** (untuk Google Picker, memilih file dari Drive):
    - API restrictions: hanya **Google Picker API**.
    - Application restrictions → Websites: `http://localhost:5173/*` dan `https://laci.dimasbp.my.id/*`.
-6. **Project number** (untuk `VITE_GOOGLE_APP_ID`): ada di **IAM & Admin → Settings** atau dashboard project.
+6. **Project number** (untuk `VITE_GOOGLE_APP_ID`, hanya angka): ada di **IAM & Admin → Settings** atau dashboard project. Tanpa ini, file yang dipilih lewat Picker tidak bisa dibaca dengan izin `drive.file`.
 
 ## 2. Isi `.dev.vars`
 
@@ -38,8 +38,10 @@ cp .dev.vars.example .dev.vars
 | `GOOGLE_CLIENT_SECRET` | Client secret dari langkah 1.4 |
 | `TOKEN_ENC_KEY` | 32 byte acak base64: `node -e "console.log(crypto.getRandomValues(Buffer.alloc(32)).toString('base64'))"` |
 | `APP_URL` | `http://localhost:5173` (lokal) |
-| `VITE_GOOGLE_API_KEY` | API key dari langkah 1.5 (fase 3) |
-| `VITE_GOOGLE_APP_ID` | Project number dari langkah 1.6 (fase 3) |
+| `VITE_GOOGLE_API_KEY` | API key dari langkah 1.5 (`AIza…`) |
+| `VITE_GOOGLE_APP_ID` | Project number dari langkah 1.6 |
+
+Variabel `VITE_*` publik (ikut ke kode frontend) dan dibaca `vite.config.ts` dari `.dev.vars`. Setelah mengubahnya, jalankan ulang `pnpm dev`.
 
 > Jangan ganti `TOKEN_ENC_KEY` setelah ada pengguna: token Google yang tersimpan jadi tidak bisa dibuka dan semua orang harus login ulang.
 
@@ -51,7 +53,7 @@ pnpm db:migrate:local     # buat tabel di D1 lokal (.wrangler/state)
 pnpm dev                  # http://localhost:5173
 ```
 
-Data contoh (opsional): login sekali dulu, lalu `pnpm seed`. Produk akun pertama di database lokal **dihapus** lalu diisi ulang dengan data contoh. Script ini menolak jalan ke database online.
+Data contoh (opsional): login sekali dulu, lalu `pnpm seed`. Produk, konten, dan akun posting milik pengguna pertama di database lokal **dihapus** lalu diisi ulang dengan data contoh. ID file Drive konten contoh palsu, jadi thumbnail-nya tampil sebagai ikon. Script ini menolak jalan ke database online.
 
 Buka `http://localhost:5173`, klik **Masuk dengan Google**, dan centang izin Google Drive. Halaman acuan komponen (hanya saat dev): `http://localhost:5173/dev/ui`.
 
@@ -81,7 +83,7 @@ pnpm exec wrangler secret put APP_URL              # https://laci.dimasbp.my.id
 pnpm run deploy
 ```
 
-Variabel `VITE_*` (mulai fase 3) dibaca saat build, jadi harus terisi di laptop yang menjalankan deploy.
+Variabel `VITE_*` dibaca saat build, jadi harus terisi di laptop yang menjalankan deploy.
 
 ## Deploy berikutnya
 

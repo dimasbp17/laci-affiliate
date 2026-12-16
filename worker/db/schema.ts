@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import { check, index, integer, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 import { ROLES } from "@shared/access";
+import { KONTEN_STATUS, KONTEN_TIPE, PLATFORMS } from "@shared/konten";
 
 /**
  * Konvensi:
@@ -82,5 +83,58 @@ export const produk = sqliteTable(
   (t) => [
     uniqueIndex("produk_user_shop_item_idx").on(t.userId, t.shopId, t.itemId),
     index("produk_user_created_idx").on(t.userId, t.createdAt),
+  ],
+);
+
+export const akun = sqliteTable(
+  "akun",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    userId: integer("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    namaAkun: text("nama_akun").notNull(),
+    platform: text("platform", { enum: PLATFORMS }).notNull(),
+    createdAt,
+  },
+  (t) => [
+    index("akun_user_idx").on(t.userId),
+    check("akun_platform_chk", sql`${t.platform} in ('shopee_video', 'tiktok', 'instagram', 'facebook')`),
+  ],
+);
+
+/** File konten tetap di Google Drive pengguna; di sini hanya ID file + metadata. */
+export const konten = sqliteTable(
+  "konten",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    userId: integer("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    produkId: integer("produk_id")
+      .notNull()
+      .references(() => produk.id, { onDelete: "cascade" }),
+    akunId: integer("akun_id").references(() => akun.id, { onDelete: "set null" }),
+    gdriveFileId: text("gdrive_file_id").notNull(),
+    namaFile: text("nama_file").notNull(),
+    mimeType: text("mime_type").notNull(),
+    tipe: text("tipe", { enum: KONTEN_TIPE }).notNull(),
+    caption: text("caption"),
+    hashtag: text("hashtag"),
+    status: text("status", { enum: KONTEN_STATUS }).notNull().default("draft"),
+    platform: text("platform", { enum: PLATFORMS }),
+    /** Tanggal kalender WIB, disimpan sebagai pukul 00.00 WIB. */
+    tanggalPosting: integer("tanggal_posting", { mode: "timestamp" }),
+    createdAt,
+    updatedAt: integer("updated_at", { mode: "timestamp" })
+      .notNull()
+      .default(sql`(unixepoch())`),
+  },
+  (t) => [
+    uniqueIndex("konten_produk_file_idx").on(t.produkId, t.gdriveFileId),
+    index("konten_user_status_idx").on(t.userId, t.status),
+    check("konten_tipe_chk", sql`${t.tipe} in ('video', 'foto')`),
+    check("konten_status_chk", sql`${t.status} in ('draft', 'siap', 'diposting')`),
+    check("konten_platform_chk", sql`${t.platform} is null or ${t.platform} in ('shopee_video', 'tiktok', 'instagram', 'facebook')`),
   ],
 );
