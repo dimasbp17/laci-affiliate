@@ -7,3 +7,6 @@ dist
 *.local
 *.tsbuildinfo
 scripts/seed.sql
+
+# Catatan lokal untuk Claude Code
+CLAUDE.md
