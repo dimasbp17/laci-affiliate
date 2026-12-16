@@ -15,11 +15,11 @@ Satu Cloudflare Worker (`worker/index.ts`, Hono) melayani `/api/*`; frontend Rea
 
 ## Perintah
 
-`pnpm dev` · `pnpm typecheck` · `pnpm test` · `pnpm build` · `pnpm db:generate` (setelah ubah schema) · `pnpm db:migrate:local` / `db:migrate:remote` · `pnpm cf-typegen` (setelah ubah wrangler.jsonc / .dev.vars) · `pnpm run deploy`
+`pnpm dev` · `pnpm seed` (data contoh lokal, setelah login sekali) · `pnpm typecheck` · `pnpm test` · `pnpm build` · `pnpm db:generate` (setelah ubah schema) · `pnpm db:migrate:local` / `db:migrate:remote` · `pnpm cf-typegen` (setelah ubah wrangler.jsonc / .dev.vars) · `pnpm run deploy`
 
 ## Aturan
 
-- **D1:** jangan pakai `db.transaction()`; pakai `db.batch([...])`. Builder query yang dimasukkan ke batch jangan di-`await` (atau dikembalikan dari fungsi async) sebelumnya, karena itu langsung mengeksekusinya.
+- **D1:** jangan pakai `db.transaction()`; pakai `db.batch([...])`. Maksimal 100 parameter per query: insert banyak baris = satu insert per baris dalam batch. Builder query yang dimasukkan ke batch jangan di-`await` (atau dikembalikan dari fungsi async) sebelumnya, karena itu langsung mengeksekusinya.
 - Tanggal: `integer(..., { mode: "timestamp" })`. Boolean: `mode: "boolean"`. ID Shopee (`shop_id`, `item_id`): `text`. Uang: integer Rupiah.
 - Setiap query data WAJIB difilter `user_id` dari sesi (`c.get("user").id`).
 - Validasi semua input dengan zod (`parseJson` di `worker/lib/http.ts`). Error selalu `{ error: { code, message } }` lewat `HttpError`.

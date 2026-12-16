@@ -58,3 +58,29 @@ export const googleTokens = sqliteTable("google_tokens", {
     .notNull()
     .default(sql`(unixepoch())`),
 });
+
+export const produk = sqliteTable(
+  "produk",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    userId: integer("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    shopId: text("shop_id").notNull(),
+    itemId: text("item_id").notNull(),
+    nama: text("nama").notNull(),
+    linkAsli: text("link_asli").notNull(),
+    linkAffiliate: text("link_affiliate"),
+    harga: integer("harga"),
+    kategori: text("kategori"),
+    catatan: text("catatan"),
+    createdAt,
+    updatedAt: integer("updated_at", { mode: "timestamp" })
+      .notNull()
+      .default(sql`(unixepoch())`),
+  },
+  (t) => [
+    uniqueIndex("produk_user_shop_item_idx").on(t.userId, t.shopId, t.itemId),
+    index("produk_user_created_idx").on(t.userId, t.createdAt),
+  ],
+);

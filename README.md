@@ -51,6 +51,8 @@ pnpm db:migrate:local     # buat tabel di D1 lokal (.wrangler/state)
 pnpm dev                  # http://localhost:5173
 ```
 
+Data contoh (opsional): login sekali dulu, lalu `pnpm seed`. Produk akun pertama di database lokal **dihapus** lalu diisi ulang dengan data contoh. Script ini menolak jalan ke database online.
+
 Buka `http://localhost:5173`, klik **Masuk dengan Google**, dan centang izin Google Drive. Halaman acuan komponen (hanya saat dev): `http://localhost:5173/dev/ui`.
 
 | Perintah | Fungsi |

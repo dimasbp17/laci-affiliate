@@ -144,6 +144,8 @@ Buat satu komponen `ResponsiveDialog` yang memilih Drawer/Dialog berdasarkan leb
 ### Hasil cek link
 - Satu baris per link: badge status · nama produk / potongan link · aksi kontekstual ("Simpan" untuk baru, "Lihat riwayat" untuk pernah, "Kenapa?" untuk tidak valid).
 - Ringkasan di atas daftar: "12 link · 8 baru · 3 pernah · 1 tidak valid".
+- Baris "baru" langsung berisi isian produk (nama, harga, kategori, link affiliate) + tombol `outline` "Simpan". Kalau ada ≥ 2 produk baru, muncul satu tombol `primary` "Simpan semua produk baru (n)" yang menempel di atas navigasi bawah; tombol "Cek link" turun jadi `outline` supaya tetap satu `primary`.
+- "Kenapa?" memakai `<details>` bawaan: alasan tampil di bawah baris, tanpa dialog.
 
 ### Form
 - Label di atas input, keterangan bantuan di bawah (`text-xs text-muted-foreground`), pesan error merah di bawah input. Jangan pakai placeholder sebagai pengganti label.

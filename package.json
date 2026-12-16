@@ -13,7 +13,8 @@
     "cf-typegen": "wrangler types --env-interface CloudflareBindings",
     "db:generate": "drizzle-kit generate",
     "db:migrate:local": "wrangler d1 migrations apply laci-db --local",
-    "db:migrate:remote": "wrangler d1 migrations apply laci-db --remote"
+    "db:migrate:remote": "wrangler d1 migrations apply laci-db --remote",
+    "seed": "node scripts/seed.ts"
   },
   "dependencies": {
     "@fontsource-variable/plus-jakarta-sans": "^5.3.0",

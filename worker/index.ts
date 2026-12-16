@@ -7,6 +7,7 @@ import { HttpError } from "./lib/http";
 import { readSession } from "./lib/session";
 import { authRoutes } from "./routes/auth";
 import { googleRoutes } from "./routes/google";
+import { produkRoutes } from "./routes/produk";
 import type { AppEnv } from "./types";
 
 const app = new Hono<AppEnv>().basePath("/api");
@@ -46,6 +47,7 @@ app.get("/health", async (c) => {
 
 app.route("/auth", authRoutes);
 app.route("/google", googleRoutes);
+app.route("/produk", produkRoutes);
 
 app.notFound((c) => c.json<ApiErrorBody>({ error: { code: "not_found", message: "Tidak ditemukan" } }, 404));
 
