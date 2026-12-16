@@ -1,0 +1,11 @@
+# Salin ke .dev.vars lalu isi. Produksi: `pnpm exec wrangler secret put <NAMA>` untuk 3 secret pertama.
+GOOGLE_CLIENT_ID=xxxx.apps.googleusercontent.com
+GOOGLE_CLIENT_SECRET=GOCSPX-xxxx
+# 32 byte acak, base64. Buat dengan: node -e "console.log(crypto.getRandomValues(Buffer.alloc(32)).toString('base64'))"
+TOKEN_ENC_KEY=
+# Alamat aplikasi tanpa garis miring di akhir. Redirect URI OAuth = APP_URL + /api/auth/google/callback
+APP_URL=http://localhost:5173
+
+# Publik (frontend, untuk Google Picker di fase 3)
+VITE_GOOGLE_API_KEY=
+VITE_GOOGLE_APP_ID=

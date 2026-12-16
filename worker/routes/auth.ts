@@ -1,0 +1,98 @@
+import { decodeIdToken, generateCodeVerifier, generateState } from "arctic";
+import { Hono, type Context } from "hono";
+import { deleteCookie, getCookie, setCookie } from "hono/cookie";
+import type { AuthStatus } from "@shared/api-types";
+import { users } from "../db/schema";
+import { encryptGoogleTokens, GOOGLE_SCOPES, googleClient, googleTokensUpsert } from "../lib/google";
+import { clearSessionCookie, deleteExpiredSessions, deleteSession, isHttps, newSession, readSession } from "../lib/session";
+import type { AppEnv } from "../types";
+
+export const authRoutes = new Hono<AppEnv>();
+
+const STATE_COOKIE = "laci_oauth_state";
+const VERIFIER_COOKIE = "laci_oauth_verifier";
+const OAUTH_COOKIE_PATH = "/api/auth/google";
+const DRIVE_SCOPE = "https://www.googleapis.com/auth/drive.file";
+
+function clearOAuthCookies(c: Context) {
+  for (const name of [STATE_COOKIE, VERIFIER_COOKIE]) {
+    deleteCookie(c, name, { path: OAUTH_COOKIE_PATH, secure: isHttps(c), httpOnly: true, sameSite: "Lax" });
+  }
+}
+
+/** Status login untuk halaman /masuk dan pelindung halaman setelah login. Publik. */
+authRoutes.get("/status", async (c) => {
+  const session = await readSession(c, c.get("db"));
+  return c.json<AuthStatus>({ user: session?.user ?? null });
+});
+
+/** Mulai login: state + PKCE verifier disimpan di cookie singkat, lalu ke Google. Publik. */
+authRoutes.get("/google/login", (c) => {
+  const state = generateState();
+  const verifier = generateCodeVerifier();
+  const url = googleClient(c.env).createAuthorizationURL(state, verifier, GOOGLE_SCOPES);
+  // offline + consent: Google selalu mengirim refresh token.
+  url.searchParams.set("access_type", "offline");
+  url.searchParams.set("prompt", "consent");
+  // Lax (bukan Strict): cookie harus terkirim saat Google me-redirect balik ke callback.
+  const opts = { path: OAUTH_COOKIE_PATH, secure: isHttps(c), httpOnly: true, sameSite: "Lax", maxAge: 600 } as const;
+  setCookie(c, STATE_COOKIE, state, opts);
+  setCookie(c, VERIFIER_COOKIE, verifier, opts);
+  return c.redirect(url.toString());
+});
+
+/**
+ * Kembali dari Google. Semua kegagalan diarahkan ke /masuk?error=<kode> (lihat src/pages/masuk.tsx).
+ * Publik.
+ */
+authRoutes.get("/google/callback", async (c) => {
+  const { code, state, error } = c.req.query();
+  const savedState = getCookie(c, STATE_COOKIE);
+  const verifier = getCookie(c, VERIFIER_COOKIE);
+  clearOAuthCookies(c);
+
+  if (error) return c.redirect("/masuk?error=batal");
+  if (!code || !state || !savedState || !verifier || state !== savedState) return c.redirect("/masuk?error=kedaluwarsa");
+
+  try {
+    const tokens = await googleClient(c.env).validateAuthorizationCode(code, verifier);
+    // Pengguna bisa tidak mencentang izin Drive di layar persetujuan Google.
+    if (!tokens.hasScopes() || !tokens.scopes().includes(DRIVE_SCOPE)) return c.redirect("/masuk?error=izin_drive");
+    if (!tokens.hasRefreshToken()) return c.redirect("/masuk?error=gagal");
+
+    // id_token diterima langsung dari endpoint token Google lewat HTTPS, jadi tidak perlu verifikasi tanda tangan.
+    const claims = decodeIdToken(tokens.idToken()) as { sub: string; email: string; name?: string; picture?: string };
+    const profile = { email: claims.email, nama: claims.name || claims.email, foto: claims.picture ?? null };
+
+    const db = c.get("db");
+    const user = await db
+      .insert(users)
+      .values({ googleSub: claims.sub, ...profile })
+      .onConflictDoUpdate({ target: users.googleSub, set: profile })
+      .returning({ id: users.id })
+      .get();
+
+    const enc = await encryptGoogleTokens(c.env, {
+      refreshToken: tokens.refreshToken(),
+      accessToken: tokens.accessToken(),
+      accessExpiresAt: tokens.accessTokenExpiresAt(),
+    });
+    const session = await newSession(c, db, user.id);
+    await db.batch([googleTokensUpsert(db, user.id, enc), session.insert]);
+    session.commit();
+
+    c.executionCtx.waitUntil(deleteExpiredSessions(db));
+    return c.redirect("/beranda");
+  } catch (err) {
+    console.error("Login Google gagal", err);
+    return c.redirect("/masuk?error=gagal");
+  }
+});
+
+/* ----- Di bawah ini wajib sesi (middleware di worker/index.ts) ----- */
+
+authRoutes.post("/logout", async (c) => {
+  await deleteSession(c.get("db"), c.get("sessionId"));
+  clearSessionCookie(c);
+  return c.json({ ok: true });
+});
