@@ -1,6 +1,6 @@
 # Laci — catatan untuk Claude Code
 
-Web app affiliate Shopee: tempel link → cek duplikat → simpan produk → hubungkan konten dari Google Drive → tandai diposting. File konten TIDAK diupload; hanya ID file Drive + metadata. Spesifikasi lengkap: `SPEC.md`. **Semua UI wajib mengikuti `DESIGN.md`** (kontrak desain). Prioritas: SPEC.md & DESIGN.md > konvensi Kocek.
+Web app affiliate Shopee: tempel link → cek duplikat → simpan produk → hubungkan konten dari Google Drive → tandai diposting. File konten tidak pernah lewat/disimpan di server: upload langsung dari browser ke Drive pengguna (`Laci/<nama produk>`) atau dipilih lewat Picker; D1 hanya menyimpan ID file Drive + metadata. Spesifikasi lengkap: `SPEC.md`. **Semua UI wajib mengikuti `DESIGN.md`** (kontrak desain). Prioritas: SPEC.md & DESIGN.md > konvensi Kocek.
 
 ## Arsitektur
 

@@ -2,10 +2,12 @@ import { and, desc, eq, getTableColumns, inArray, sql } from "drizzle-orm";
 import { Hono } from "hono";
 import type { HasilCek, ProdukItem } from "@shared/api-types";
 import { tipeDariMime } from "@shared/konten";
+import { namaFolderProduk } from "@shared/lib/drive";
 import { cekLinkSchema, kontenTambahSchema, MAX_CEK_LINKS, produkBulkCreateSchema, produkFieldsSchema } from "@shared/schemas";
 import { produkLinkAsli } from "@shared/shopee";
 import type { Db } from "../db/client";
 import { konten, produk } from "../db/schema";
+import { driveFolder } from "../lib/drive";
 import { HttpError, parseId, parseJson } from "../lib/http";
 import { resolveShopeeLink } from "../lib/resolve-link";
 import type { AppEnv } from "../types";
@@ -171,4 +173,13 @@ produkRoutes.post("/:id/konten", async (c) => {
   );
   const results = await db.batch(queries as [(typeof queries)[number], ...typeof queries]);
   return c.json({ ditambah: results.flat().length }, 201);
+});
+
+/** Folder tujuan upload di Drive pengguna: Laci/<nama produk>, dibuat kalau belum ada. */
+produkRoutes.post("/:id/folder", async (c) => {
+  const db = c.get("db");
+  const userId = c.get("user").id;
+  const p = await ambilProduk(db, parseId(c.req.param("id"), produkTidakAda), userId);
+  const root = await driveFolder(c.env, db, userId, "Laci", "root");
+  return c.json({ folderId: await driveFolder(c.env, db, userId, namaFolderProduk(p.nama), root) });
 });

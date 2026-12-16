@@ -19,6 +19,9 @@ export function driveError(status: number, reason?: string): HttpError {
   if (status === 429 || (status === 403 && reason && QUOTA_REASONS.has(reason))) {
     return new HttpError(429, "drive_quota", "Kuota Google Drive sedang habis. Coba lagi beberapa menit lagi.");
   }
+  if (reason === "storageQuotaExceeded") {
+    return new HttpError(403, "drive_full", "Penyimpanan Google Drive kamu penuh. Kosongkan ruang di Drive, lalu coba lagi.");
+  }
   if (status === 403) {
     return new HttpError(
       403,

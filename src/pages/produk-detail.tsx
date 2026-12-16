@@ -1,4 +1,4 @@
-import { ExternalLink, FolderOpen, Loader2, Pencil, Plus, Trash2 } from "lucide-react";
+import { ExternalLink, FolderOpen, HardDrive, Loader2, Pencil, Trash2, Upload } from "lucide-react";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { toast } from "sonner";
@@ -8,6 +8,7 @@ import { formatTanggal } from "@shared/lib/date";
 import { formatRupiah } from "@shared/lib/money";
 import { KontenDialog } from "@/components/konten-dialog";
 import { KontenTile } from "@/components/konten-tile";
+import { DaftarUpload, TombolUpload, useUploadKonten } from "@/components/konten-upload";
 import { PageHeader } from "@/components/page-header";
 import { ProdukFields } from "@/components/produk-fields";
 import { ResponsiveDialog } from "@/components/responsive-dialog";
@@ -76,6 +77,7 @@ export function ProdukDetailPage() {
 function KontenSection({ produkId }: { produkId: number }) {
   const q = useKontenProduk(produkId);
   const tambah = useTambahKonten(produkId);
+  const upload = useUploadKonten(produkId);
   const [membuka, setMembuka] = useState(false);
   const [dibuka, setDibuka] = useState<Konten | null>(null);
 
@@ -96,19 +98,22 @@ function KontenSection({ produkId }: { produkId: number }) {
     }
   }
 
-  const tombolTambah = (
-    <Button onClick={tambahDariDrive} disabled={membuka}>
-      {membuka ? <Loader2 className="animate-spin" aria-hidden="true" /> : <Plus aria-hidden="true" />}
-      Tambah dari Drive
-    </Button>
-  );
-
   return (
     <section className="flex flex-col gap-3">
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
         <h2 className="text-base font-semibold">Konten</h2>
-        {q.data && q.data.length > 0 && tombolTambah}
+        <div className="flex flex-col gap-2 md:flex-row">
+          <TombolUpload onFiles={upload.mulai}>
+            <Upload aria-hidden="true" />
+            Upload video/foto
+          </TombolUpload>
+          <Button variant="outline" onClick={tambahDariDrive} disabled={membuka}>
+            {membuka ? <Loader2 className="animate-spin" aria-hidden="true" /> : <HardDrive aria-hidden="true" />}
+            Tambah dari Drive
+          </Button>
+        </div>
       </div>
+      <DaftarUpload uploads={upload.uploads} onUlangi={upload.ulangi} onBuang={upload.buang} />
       {q.isPending ? (
         <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">
           {[0, 1].map((i) => (
@@ -118,7 +123,9 @@ function KontenSection({ produkId }: { produkId: number }) {
       ) : q.isError ? (
         <ErrorState error={q.error} onRetry={() => q.refetch()} />
       ) : q.data.length === 0 ? (
-        <EmptyState icon={FolderOpen} title="Belum ada konten untuk produk ini." action={tombolTambah} />
+        upload.uploads.length === 0 && (
+          <EmptyState icon={FolderOpen} title="Belum ada konten. Upload video/foto, atau tambah yang sudah ada di Google Drive." />
+        )
       ) : (
         <ul className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">
           {q.data.map((k) => (

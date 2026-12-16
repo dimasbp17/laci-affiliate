@@ -143,7 +143,8 @@ Buat satu komponen `ResponsiveDialog` yang memilih Drawer/Dialog berdasarkan leb
 - Klik kotak → dialog konten (`ResponsiveDialog`): pratinjau di atas (video lewat pemutar Drive, foto memakai thumbnail besar, link "Buka di Google Drive"), lalu status (toggle 3 pilihan), akun, platform, tanggal posting, caption, hashtag, tombol `outline` "Salin caption + hashtag". Primary: "Simpan konten".
 - Memilih akun mengisi platform dari akun itu. Status "Diposting" dengan tanggal kosong otomatis diisi hari ini.
 - Kalau file Drive tidak bisa dibuka, pesan error + langkah perbaikan menggantikan pratinjau; isian lain tetap bisa diubah.
-- Tombol "Tambah dari Drive" (primary) di kanan judul bagian Konten; saat konten kosong, tombol itu pindah ke keadaan kosong.
+- Di kanan judul bagian Konten (menumpuk di bawah judul di HP): "Upload video/foto" (primary, di HP membuka galeri/kamera) dan "Tambah dari Drive" (`outline`, untuk file yang sudah ada di Drive).
+- Upload berjalan satu per satu dan tampil sebagai daftar di atas grid: nama file, persen, progress bar. Selesai → baris hilang, konten muncul di grid. Gagal → pesan + langkah perbaikan, tombol "Coba lagi" dan tombol buang. Menutup tab saat upload memunculkan konfirmasi browser.
 
 ### Akun posting
 - Bagian "Akun posting" di halaman Lainnya: daftar baris (nama akun + platform) dengan tombol ikon ubah & hapus; tambah/ubah lewat `ResponsiveDialog`.

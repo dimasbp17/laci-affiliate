@@ -12,7 +12,7 @@ Desain: semua UI WAJIB mengikuti `DESIGN.md` (kontrak desain). Urutan prioritas:
 
 Web untuk affiliate Shopee mengelola konten video/foto promosi.
 
-- File konten TIDAK diupload ke server kita. File tetap di Google Drive milik user; web hanya menyimpan ID file GDrive dan metadata.
+- File konten TIDAK diupload ke server kita. File tetap di Google Drive milik user; web hanya menyimpan ID file GDrive dan metadata. Upload dari web dikirim langsung dari browser ke Drive user (folder `Laci/<nama produk>`), tidak lewat server.
 - Fitur kunci: saat user menempel link produk Shopee, sistem memberi tahu apakah produk itu sudah pernah dibuatkan konten (dan kapan, di akun mana).
 - Alur utama: tempel link → cek duplikat → simpan produk → hubungkan video/foto dari GDrive → tandai sudah diposting → (nanti) lacak komisi.
 
@@ -108,6 +108,7 @@ Semua teks UI dalam Bahasa Indonesia. Format uang Rupiah, tanggal dan zona waktu
 - Tabel `akun`: id, user_id, nama_akun, platform (`shopee_video | tiktok | instagram | facebook`), created_at. CRUD akun di halaman pengaturan.
 - Tabel `konten`: id, user_id, produk_id, akun_id (nullable), gdrive_file_id, nama_file, mime_type, tipe (`video | foto`), caption, hashtag, status (`draft | siap | diposting`), platform, tanggal_posting, created_at, updated_at.
 - Di detail produk: tombol "Tambah dari Google Drive" yang membuka Google Picker (access token dari `/api/google/token`, API key dari env publik, filter video & gambar, multi-select). Simpan file ID & metadata ke `konten`.
+- Di detail produk juga ada tombol "Upload video/foto": browser meng-upload langsung ke Google Drive user (upload resumable per potongan, ada progress, bisa melanjutkan setelah sinyal putus) ke folder `Laci/<nama produk>` yang dibuat otomatis (`POST /api/produk/:id/folder`), lalu file ID disimpan ke `konten`. Scope tetap `drive.file`.
 - Thumbnail: `thumbnailLink` dari Drive API berumur pendek, JANGAN disimpan permanen. Endpoint `GET /api/konten/:id/thumbnail` mengambil thumbnail via Drive API (`files.get?fields=thumbnailLink`) memakai token user lalu mem-proxy gambarnya, dengan cache singkat (`private, max-age=300`). Fallback ikon bila tidak ada thumbnail.
 - Grid konten menampilkan thumbnail; video baru diputar (embed preview GDrive) saat diklik, dalam dialog.
 - Ubah status konten, pilih akun & platform, isi tanggal posting (date picker). Saat status diubah ke "diposting" dan tanggal kosong, isi otomatis hari ini.

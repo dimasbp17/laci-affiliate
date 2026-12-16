@@ -9,6 +9,7 @@ describe("driveError", () => {
     [403, "userRateLimitExceeded", "drive_quota"],
     [403, "dailyLimitExceeded", "drive_quota"],
     [403, "appNotAuthorizedToFile", "drive_forbidden"],
+    [403, "storageQuotaExceeded", "drive_full"],
     [403, undefined, "drive_forbidden"],
     [500, "backendError", "google_unavailable"],
     [0, undefined, "google_unavailable"],
