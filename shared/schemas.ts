@@ -65,6 +65,12 @@ export const kontenUpdateSchema = z.object({
   hashtag: teksOpsional(500, "Hashtag"),
 });
 
+export const templateSchema = z.object({
+  nama: z.string().trim().min(1, "Isi nama template").max(60, "Nama template maksimal 60 karakter"),
+  isi: z.string().trim().min(1, "Isi template masih kosong").max(2200, "Isi template maksimal 2200 karakter"),
+});
+export type TemplateInput = z.input<typeof templateSchema>;
+
 export type KontenUpdateInput = z.input<typeof kontenUpdateSchema>;
 export type AkunInput = z.input<typeof akunSchema>;
 export type ProdukFieldsInput = z.input<typeof produkFieldsSchema>;

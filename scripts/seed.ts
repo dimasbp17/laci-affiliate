@@ -3,7 +3,7 @@
  *
  * - Selalu `--local`; menolak jalan kalau ada argumen/ENV yang mengarah ke remote.
  * - Butuh akun: login sekali di `pnpm dev` dulu. Data contoh dipasang ke akun pertama (users.id terkecil).
- * - Menghapus lalu mengisi ulang produk, konten, dan akun posting milik pengguna itu.
+ * - Menghapus lalu mengisi ulang produk, konten, akun posting, dan template caption milik pengguna itu.
  *   Pengguna, sesi, dan token Google tidak disentuh. ID file Drive konten contoh palsu (thumbnail tidak muncul).
  *
  * Dijalankan langsung dengan Node (type stripping bawaan Node ≥ 23.6).
@@ -68,10 +68,17 @@ const KONTEN: [string, string | null, "video" | "foto", "draft" | "siap" | "dipo
   ["2000000005", "Laci Review", "video", "diposting", 12, null],
 ];
 
+const TEMPLATE: [string, string][] = [
+  ["Review singkat", "Lagi nyobain {nama_produk}, harganya cuma {harga}! Cek di sini: {link}"],
+  ["Racun", "Racun hari ini: {nama_produk} 😍\nLink di bio atau klik {link}"],
+];
+
 const statements = [
   "-- Dibuat oleh scripts/seed.ts — KHUSUS LOKAL",
   `DELETE FROM produk WHERE user_id = ${user.id};`,
   `DELETE FROM akun WHERE user_id = ${user.id};`,
+  `DELETE FROM template_caption WHERE user_id = ${user.id};`,
+  ...TEMPLATE.map(([nama, isi]) => `INSERT INTO template_caption (user_id, nama, isi) VALUES (${user.id}, ${lit(nama)}, ${lit(isi)});`),
   ...AKUN.map(([nama, platform]) => `INSERT INTO akun (user_id, nama_akun, platform) VALUES (${user.id}, ${lit(nama)}, ${lit(platform)});`),
   ...PRODUK.map(([shop, item, nama, harga, kategori, aff, catatan, umur]) => {
     const ts = now - umur * DAY;
@@ -114,6 +121,6 @@ const statements = [
 
 const sqlPath = join(here, "seed.sql");
 writeFileSync(sqlPath, statements.join("\n") + "\n", "utf8");
-console.log(`• Mengisi ${PRODUK.length} produk, ${AKUN.length} akun, ${KONTEN.length} konten contoh untuk ${user.email}…`);
+console.log(`• Mengisi ${PRODUK.length} produk, ${AKUN.length} akun, ${KONTEN.length} konten, ${TEMPLATE.length} template contoh untuk ${user.email}…`);
 wrangler(["d1", "execute", DB_NAME, "--local", `--file=${sqlPath}`]);
 console.log("✔ Seed lokal selesai.");

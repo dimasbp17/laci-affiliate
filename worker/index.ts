@@ -7,9 +7,11 @@ import { HttpError } from "./lib/http";
 import { readSession } from "./lib/session";
 import { akunRoutes } from "./routes/akun";
 import { authRoutes } from "./routes/auth";
+import { dashboardRoutes } from "./routes/dashboard";
 import { googleRoutes } from "./routes/google";
 import { kontenRoutes } from "./routes/konten";
 import { produkRoutes } from "./routes/produk";
+import { templateRoutes } from "./routes/template";
 import type { AppEnv } from "./types";
 
 const app = new Hono<AppEnv>().basePath("/api");
@@ -52,6 +54,8 @@ app.route("/google", googleRoutes);
 app.route("/produk", produkRoutes);
 app.route("/konten", kontenRoutes);
 app.route("/akun", akunRoutes);
+app.route("/template", templateRoutes);
+app.route("/dashboard", dashboardRoutes);
 
 app.notFound((c) => c.json<ApiErrorBody>({ error: { code: "not_found", message: "Tidak ditemukan" } }, 404));
 

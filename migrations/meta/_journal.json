@@ -22,6 +22,13 @@
       "when": 1797409369767,
       "tag": "0002_konten",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1797411768782,
+      "tag": "0003_template_caption",
+      "breakpoints": true
     }
   ]
 }

@@ -138,3 +138,21 @@ export const konten = sqliteTable(
     check("konten_platform_chk", sql`${t.platform} is null or ${t.platform} in ('shopee_video', 'tiktok', 'instagram', 'facebook')`),
   ],
 );
+
+export const templateCaption = sqliteTable(
+  "template_caption",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    userId: integer("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    nama: text("nama").notNull(),
+    /** Boleh berisi {nama_produk}, {harga}, {link}. */
+    isi: text("isi").notNull(),
+    createdAt,
+    updatedAt: integer("updated_at", { mode: "timestamp" })
+      .notNull()
+      .default(sql`(unixepoch())`),
+  },
+  (t) => [index("template_caption_user_idx").on(t.userId)],
+);

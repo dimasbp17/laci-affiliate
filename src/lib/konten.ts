@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { Akun, Konten } from "@shared/api-types";
-import type { AkunInput, KontenUpdateInput } from "@shared/schemas";
+import type { Akun, Dashboard, Konten, TemplateCaption } from "@shared/api-types";
+import type { AkunInput, KontenUpdateInput, TemplateInput } from "@shared/schemas";
 import { api } from "./api";
 import type { FileDrive } from "./google-picker";
 import { produkKeys } from "./produk";
@@ -87,5 +87,44 @@ export function useHapusAkun() {
       // Nama akun di konten & ringkasan produk ikut berubah.
       return qc.invalidateQueries({ queryKey: produkKeys.all });
     },
+  });
+}
+
+/* ---------- Template caption ---------- */
+
+const templateKey = ["template"] as const;
+
+export function useTemplateList() {
+  return useQuery({
+    queryKey: templateKey,
+    queryFn: ({ signal }) => api<{ template: TemplateCaption[] }>("/api/template", { signal }),
+    select: (d) => d.template,
+  });
+}
+
+export function useSimpanTemplate() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, body }: { id?: number; body: TemplateInput }) =>
+      api<{ template: TemplateCaption }>(id ? `/api/template/${id}` : "/api/template", { method: id ? "PUT" : "POST", body }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: templateKey }),
+  });
+}
+
+export function useHapusTemplate() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: number) => api<{ ok: true }>(`/api/template/${id}`, { method: "DELETE" }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: templateKey }),
+  });
+}
+
+/* ---------- Dashboard ---------- */
+
+export function useDashboard() {
+  return useQuery({
+    // Di bawah kunci "produk" supaya ikut segar setiap ada perubahan produk/konten.
+    queryKey: [...produkKeys.all, "dashboard"],
+    queryFn: ({ signal }) => api<Dashboard>("/api/dashboard", { signal }),
   });
 }
