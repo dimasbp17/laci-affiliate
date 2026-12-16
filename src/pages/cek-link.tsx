@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import type { HasilCek } from "@shared/api-types";
 import { formatTanggalRelatif } from "@shared/lib/date";
 import { MAX_CEK_LINKS, type ProdukCreateInput } from "@shared/schemas";
+import { linkAffiliateDari } from "@shared/shopee";
 import { Field } from "@/components/form-field";
 import { PageHeader } from "@/components/page-header";
 import { ProdukFields } from "@/components/produk-fields";
@@ -26,6 +27,8 @@ import {
 
 type Baru = Extract<HasilCek, { status: "baru" }>;
 const keyOf = (h: { shopId: string; itemId: string }) => `${h.shopId}.${h.itemId}`;
+/** Isian awal: kalau yang ditempel link affiliate, kolom link affiliate langsung terisi. */
+const formAwal = (h: Baru): ProdukForm => ({ ...FORM_KOSONG, linkAffiliate: linkAffiliateDari(h.link) ?? "" });
 
 export function CekLinkPage() {
   const [teks, setTeks] = useState("");
@@ -51,7 +54,7 @@ export function CekLinkPage() {
     const payload: ProdukCreateInput[] = [];
     const nextErrors = { ...errors };
     for (const row of rows) {
-      const { input, errors: rowErrors } = validasiProduk(forms[keyOf(row)] ?? FORM_KOSONG);
+      const { input, errors: rowErrors } = validasiProduk(forms[keyOf(row)] ?? formAwal(row));
       if (rowErrors) nextErrors[keyOf(row)] = rowErrors;
       else {
         delete nextErrors[keyOf(row)];
@@ -120,8 +123,8 @@ export function CekLinkPage() {
                   <BarisKepala badge={<StatusBadge status="baru" />} link={h.link} />
                   <ProdukFields
                     idPrefix={`p${key}`}
-                    value={forms[key] ?? FORM_KOSONG}
-                    onChange={(patch) => setForms((f) => ({ ...f, [key]: { ...(f[key] ?? FORM_KOSONG), ...patch } }))}
+                    value={forms[key] ?? formAwal(h)}
+                    onChange={(patch) => setForms((f) => ({ ...f, [key]: { ...(f[key] ?? formAwal(h)), ...patch } }))}
                     errors={errors[key]}
                     kategoriList={kategoriList}
                   />

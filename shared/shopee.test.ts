@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseShopeeLink, produkLinkAsli, toUrl } from "./shopee.ts";
+import { linkAffiliateDari, parseShopeeLink, produkLinkAsli, toUrl } from "./shopee.ts";
 
 const IDS = { shopId: "123456", itemId: "7890123456" };
 
@@ -57,6 +57,11 @@ describe("helper", () => {
   it("toUrl menolak protokol selain http(s)", () => {
     expect(toUrl("javascript:alert(1)")).toBeNull();
     expect(toUrl("shp.ee/abc")?.href).toBe("https://shp.ee/abc");
+  });
+  it("linkAffiliateDari hanya untuk s.shopee.co.id", () => {
+    expect(linkAffiliateDari(" s.shopee.co.id/AbC123 ")).toBe("https://s.shopee.co.id/AbC123");
+    expect(linkAffiliateDari("https://id.shp.ee/AbC123")).toBeNull();
+    expect(linkAffiliateDari("https://shopee.co.id/product/1/2")).toBeNull();
   });
   it("produkLinkAsli tanpa parameter pelacak", () => {
     expect(produkLinkAsli(IDS)).toBe("https://shopee.co.id/product/123456/7890123456");

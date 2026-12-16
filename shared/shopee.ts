@@ -47,5 +47,11 @@ export function parseShopeeLink(input: string | URL): ShopeeIds | null {
   return null;
 }
 
+/** Link affiliate (format Shopee Affiliate: s.shopee.co.id/…) dalam bentuk URL lengkap, atau null. */
+export function linkAffiliateDari(input: string): string | null {
+  const url = toUrl(input);
+  return url?.hostname === "s.shopee.co.id" ? url.href : null;
+}
+
 /** Link produk bersih tanpa parameter pelacak, disimpan sebagai link_asli. */
 export const produkLinkAsli = ({ shopId, itemId }: ShopeeIds) => `https://shopee.co.id/product/${shopId}/${itemId}`;
