@@ -1,12 +1,15 @@
 import { cn } from "@/lib/utils";
 
-/** Monogram Laci: laci dengan pegangan, satu warna (currentColor = primary). DESIGN.md §7. */
+/**
+ * Logomark Laci (DESIGN v2 §6): muka laci geometris, persegi membulat + satu garis + pegangan, garis 4 unit,
+ * satu warna (currentColor = primary). Sama dengan public/icon.svg.
+ */
 export function LogoMark({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 48 48" aria-hidden="true" className={cn("size-9 text-primary", className)}>
-      <rect x="6" y="9" width="36" height="30" rx="6" fill="none" stroke="currentColor" strokeWidth="4" />
-      <path d="M6 24h36" stroke="currentColor" strokeWidth="4" />
-      <path d="M19 31.5h10" stroke="currentColor" strokeWidth="4" strokeLinecap="round" />
+      <rect x="6" y="8" width="36" height="32" rx="8" fill="none" stroke="currentColor" strokeWidth="4" />
+      <path d="M6 22h36" stroke="currentColor" strokeWidth="4" />
+      <path d="M19 31h10" stroke="currentColor" strokeWidth="4" strokeLinecap="round" />
     </svg>
   );
 }
@@ -15,7 +18,7 @@ export function Logo({ className, size = "md" }: { className?: string; size?: "m
   return (
     <span className={cn("inline-flex items-center gap-2", className)}>
       <LogoMark className={size === "lg" ? "size-14" : "size-8"} />
-      <span className={cn("font-bold tracking-tight", size === "lg" ? "text-3xl" : "text-lg")}>Laci</span>
+      <span className={cn("font-display font-semibold tracking-tight", size === "lg" ? "text-4xl" : "text-xl")}>Laci</span>
     </span>
   );
 }

@@ -97,6 +97,6 @@ export function validasiProduk(form: ProdukForm): { input: ProdukFieldsInput; er
 /** "3 konten · terakhir 12 Des" / "Belum ada konten". */
 export function ringkasanTeks(r: RingkasanKonten): string {
   if (r.jumlahKonten === 0) return "Belum ada konten";
-  const terakhir = r.terakhirDiposting ? `terakhir ${formatTanggalRelatif(r.terakhirDiposting)}` : "belum diposting";
+  const terakhir = r.terakhirDiposting ? `terakhir diposting ${formatTanggalRelatif(r.terakhirDiposting)}` : "belum diposting";
   return `${r.jumlahKonten} konten · ${terakhir}`;
 }

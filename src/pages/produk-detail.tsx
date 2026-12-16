@@ -6,6 +6,8 @@ import type { Konten, ProdukItem } from "@shared/api-types";
 import { tipeDariMime } from "@shared/konten";
 import { formatTanggal } from "@shared/lib/date";
 import { formatRupiah } from "@shared/lib/money";
+import { DrawerLabel, drawerMetaClass } from "@/components/drawer-label";
+import { IndexCard, KodeProduk } from "@/components/index-card";
 import { KontenDialog } from "@/components/konten-dialog";
 import { KontenTile } from "@/components/konten-tile";
 import { DaftarUpload, TombolUpload, useUploadKonten } from "@/components/konten-upload";
@@ -22,6 +24,7 @@ import {
   formDariProduk,
   useHapusProduk,
   useKategori,
+  ringkasanTeks,
   useProduk,
   useUbahProduk,
   validasiProduk,
@@ -48,7 +51,7 @@ export function ProdukDetailPage() {
         }
       />
       {q.isPending ? (
-        <div className="flex flex-col gap-3 rounded-xl border p-4">
+        <div className="surface-card flex flex-col gap-3 p-5">
           <Skeleton className="h-6 w-2/3" />
           <Skeleton className="h-8 w-1/3" />
           <Skeleton className="h-4 w-1/2" />
@@ -65,7 +68,7 @@ export function ProdukDetailPage() {
       ) : (
         <>
           <InfoProduk produk={q.data} />
-          <KontenSection produkId={q.data.id} />
+          <KontenSection produk={q.data} />
           <HapusProduk produk={q.data} />
           <UbahProdukDialog key={q.data.updatedAt} produk={q.data} open={ubahOpen} onOpenChange={setUbahOpen} />
         </>
@@ -74,7 +77,8 @@ export function ProdukDetailPage() {
   );
 }
 
-function KontenSection({ produkId }: { produkId: number }) {
+function KontenSection({ produk }: { produk: ProdukItem }) {
+  const produkId = produk.id;
   const q = useKontenProduk(produkId);
   const tambah = useTambahKonten(produkId);
   const upload = useUploadKonten(produkId);
@@ -99,10 +103,17 @@ function KontenSection({ produkId }: { produkId: number }) {
   }
 
   return (
-    <section className="flex flex-col gap-3">
+    <section aria-labelledby="konten-label" className="flex flex-col gap-5">
+      <DrawerLabel
+        nomor={2}
+        id="konten-label"
+        action={q.data && q.data.length > 0 && <span className={drawerMetaClass}>{q.data.length} konten</span>}
+      >
+        Konten
+      </DrawerLabel>
       <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-        <h2 className="text-base font-semibold">Konten</h2>
-        <div className="flex flex-col gap-2 md:flex-row">
+        <p className="text-sm text-muted-foreground">File tersimpan di Google Drive kamu, folder Laci/{produk.nama}.</p>
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 md:flex">
           <TombolUpload onFiles={upload.mulai}>
             <Upload aria-hidden="true" />
             Upload video/foto
@@ -115,39 +126,53 @@ function KontenSection({ produkId }: { produkId: number }) {
       </div>
       <DaftarUpload uploads={upload.uploads} onUlangi={upload.ulangi} onBuang={upload.buang} />
       {q.isPending ? (
-        <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-x-3 gap-y-5 md:grid-cols-4 lg:grid-cols-5">
           {[0, 1].map((i) => (
-            <Skeleton key={i} className="aspect-9/16 w-full rounded-lg" />
+            <Skeleton key={i} className="aspect-9/16 w-full rounded-xl" />
           ))}
         </div>
       ) : q.isError ? (
         <ErrorState error={q.error} onRetry={() => q.refetch()} />
       ) : q.data.length === 0 ? (
         upload.uploads.length === 0 && (
-          <EmptyState icon={FolderOpen} title="Belum ada konten. Upload video/foto, atau tambah yang sudah ada di Google Drive." />
+          <EmptyState
+            icon={FolderOpen}
+            title="Belum ada konten"
+            description="Upload video atau foto dari perangkat, atau ambil yang sudah ada di Google Drive."
+          />
         )
       ) : (
-        <ul className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">
+        <ul className="columns-2 gap-3 md:columns-4 lg:columns-5">
           {q.data.map((k) => (
-            <li key={k.id}>
+            <li key={k.id} className="mb-5 break-inside-avoid">
               <KontenTile konten={k} onOpen={() => setDibuka(k)} />
             </li>
           ))}
         </ul>
       )}
-      {dibuka && <KontenDialog key={dibuka.id} konten={dibuka} onClose={() => setDibuka(null)} />}
+      {dibuka && <KontenDialog key={dibuka.id} konten={dibuka} produk={produk} onClose={() => setDibuka(null)} />}
     </section>
   );
 }
 
 function InfoProduk({ produk: p }: { produk: ProdukItem }) {
   return (
-    <section className="flex flex-col gap-4 rounded-xl border p-4">
-      <div className="flex flex-wrap items-center gap-2">
-        {p.harga !== null && <span className="text-2xl font-semibold tabular-nums">{formatRupiah(p.harga)}</span>}
-        {p.kategori && <span className="rounded-full bg-secondary px-2.5 py-0.5 text-xs text-secondary-foreground">{p.kategori}</span>}
+    <section aria-labelledby="info-label" className="flex flex-col gap-5">
+      <DrawerLabel nomor={1} id="info-label">
+        Kartu produk
+      </DrawerLabel>
+      <IndexCard tab={<KodeProduk shopId={p.shopId} itemId={p.itemId} />}>
+      <div className="grid gap-5 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] md:gap-8">
+      <div className="flex flex-col gap-2">
+        <span className="font-display text-3xl font-semibold tracking-tight tabular-nums md:text-4xl">
+          {p.harga !== null ? formatRupiah(p.harga) : "Harga belum diisi"}
+        </span>
+        <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+          {p.kategori && <span className="rounded-full bg-muted px-2.5 py-0.5">{p.kategori}</span>}
+          <span>{ringkasanTeks(p.ringkasan)}</span>
+        </div>
       </div>
-      <dl className="grid gap-3 text-sm">
+      <dl className="grid min-w-0 gap-3 text-sm sm:grid-cols-2">
         <Info label="Link Shopee">
           <LinkKeluar href={p.linkAsli} />
         </Info>
@@ -159,13 +184,15 @@ function InfoProduk({ produk: p }: { produk: ProdukItem }) {
         {p.catatan && <Info label="Catatan">{p.catatan}</Info>}
         <Info label="Disimpan">{formatTanggal(p.createdAt)}</Info>
       </dl>
+      </div>
+      </IndexCard>
     </section>
   );
 }
 
 function Info({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="flex flex-col gap-0.5">
+    <div className="flex min-w-0 flex-col gap-0.5">
       <dt className="text-xs text-muted-foreground">{label}</dt>
       <dd className="min-w-0 break-words whitespace-pre-line">{children}</dd>
     </div>
@@ -261,11 +288,17 @@ function HapusProduk({ produk }: { produk: ProdukItem }) {
   }
 
   return (
-    <>
-      <Button variant="destructive" onClick={() => setOpen(true)} className="w-full md:w-auto md:self-start">
-        <Trash2 aria-hidden="true" />
-        Hapus produk
-      </Button>
+    <section aria-labelledby="hapus-label" className="flex flex-col gap-4">
+      <DrawerLabel nomor={3} id="hapus-label">
+        Keluarkan dari laci
+      </DrawerLabel>
+      <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+        <p className="text-sm text-muted-foreground">Data produk dan kontennya di Laci dihapus. File di Google Drive tetap aman.</p>
+        <Button variant="destructive" onClick={() => setOpen(true)} className="w-full md:w-auto">
+          <Trash2 aria-hidden="true" />
+          Hapus produk
+        </Button>
+      </div>
       <ResponsiveDialog
         open={open}
         onOpenChange={setOpen}
@@ -283,6 +316,6 @@ function HapusProduk({ produk }: { produk: ProdukItem }) {
           </>
         }
       />
-    </>
+    </section>
   );
 }

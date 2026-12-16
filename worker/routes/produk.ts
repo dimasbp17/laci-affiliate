@@ -28,10 +28,11 @@ const ringkasan = {
     konten.tanggalPosting,
   ),
   akun: sql<string | null>`(select a.nama_akun from konten k join akun a on a.id = k.akun_id where k.produk_id = "produk"."id" and k.status = 'diposting' order by k.tanggal_posting desc, k.id desc limit 1)`,
+  belumDiposting: sql<number>`(select count(*) from konten k where k.produk_id = "produk"."id" and k.status != 'diposting')`,
   kontenTerbaruId: sql<number | null>`(select k.id from konten k where k.produk_id = "produk"."id" order by k.created_at desc, k.id desc limit 1)`,
 };
 const kolomLengkap = { ...kolom, ringkasan };
-const RINGKASAN_KOSONG = { jumlahKonten: 0, terakhirDiposting: null, akun: null, kontenTerbaruId: null };
+const RINGKASAN_KOSONG = { jumlahKonten: 0, terakhirDiposting: null, akun: null, belumDiposting: 0, kontenTerbaruId: null };
 
 const produkTidakAda = () => new HttpError(404, "produk_not_found", "Produk tidak ditemukan. Mungkin sudah dihapus.");
 
@@ -67,6 +68,20 @@ produkRoutes.post("/cek", async (c) => {
         .where(and(eq(produk.userId, c.get("user").id), inArray(produk.itemId, itemIds)))
     : [];
   const byKey = new Map(existing.map((p) => [`${p.shopId}.${p.itemId}`, p]));
+  const kontenRows = existing.length
+    ? await c
+        .get("db")
+        .select({ id: konten.id, tipe: konten.tipe, produkId: konten.produkId })
+        .from(konten)
+        .where(and(eq(konten.userId, c.get("user").id), inArray(konten.produkId, existing.map((p) => p.id))))
+        .orderBy(desc(konten.createdAt), desc(konten.id))
+    : [];
+  const kontenPerProduk = new Map<number, { id: number; tipe: (typeof kontenRows)[number]["tipe"] }[]>();
+  for (const { produkId, ...k } of kontenRows) {
+    const list = kontenPerProduk.get(produkId) ?? [];
+    if (list.length < 4) list.push(k);
+    kontenPerProduk.set(produkId, list);
+  }
 
   const seen = new Set<string>();
   const hasil: HasilCek[] = [];
@@ -82,7 +97,8 @@ produkRoutes.post("/cek", async (c) => {
     const p = byKey.get(key);
     const ids = { link, shopId: r.shopId, itemId: r.itemId };
     // Date di baris DB menjadi ISO string saat dikirim sebagai JSON, sesuai tipe ProdukItem.
-    hasil.push(p ? { status: "sudah_ada", ...ids, produk: p as unknown as ProdukItem } : { status: "baru", ...ids });
+    if (!p) return void hasil.push({ status: "baru", ...ids });
+    hasil.push({ status: "sudah_ada", ...ids, produk: p as unknown as ProdukItem, kontenTerbaru: kontenPerProduk.get(p.id) ?? [] });
   });
   return c.json({ hasil });
 });

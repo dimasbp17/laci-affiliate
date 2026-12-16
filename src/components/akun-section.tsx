@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import type { Akun } from "@shared/api-types";
 import { PLATFORM_LABEL, PLATFORMS, type Platform } from "@shared/konten";
 import { akunSchema } from "@shared/schemas";
+import { DrawerLabel } from "@/components/drawer-label";
 import { Field } from "@/components/form-field";
 import { ResponsiveDialog } from "@/components/responsive-dialog";
 import { EmptyState, ErrorState } from "@/components/states";
@@ -22,16 +23,10 @@ export function AkunSection() {
   const [hapus, setHapus] = useState<Akun | null>(null);
 
   return (
-    <section className="flex flex-col gap-3">
-      <div className="flex items-center justify-between gap-3">
-        <h2 className="text-base font-semibold">Akun posting</h2>
-        {q.data && q.data.length > 0 && (
-          <Button variant="outline" onClick={() => setForm("baru")}>
-            <Plus aria-hidden="true" />
-            Tambah akun
-          </Button>
-        )}
-      </div>
+    <section aria-labelledby="akun-label" className="flex flex-col gap-4">
+      <DrawerLabel nomor={2} id="akun-label">
+        Akun posting
+      </DrawerLabel>
       {q.isPending ? (
         <Skeleton className="h-16 w-full rounded-xl" />
       ) : q.isError ? (
@@ -39,7 +34,8 @@ export function AkunSection() {
       ) : q.data.length === 0 ? (
         <EmptyState
           icon={UserRound}
-          title="Belum ada akun. Tambahkan akun tempat kamu memposting konten."
+          title="Belum ada akun"
+          description="Tambahkan akun tempat kamu memposting konten, misalnya akun TikTok."
           action={
             <Button variant="outline" onClick={() => setForm("baru")}>
               <Plus aria-hidden="true" />
@@ -48,7 +44,7 @@ export function AkunSection() {
           }
         />
       ) : (
-        <ul className="divide-y rounded-xl border">
+        <ul className="surface-card divide-y overflow-hidden">
           {q.data.map((a) => (
             <li key={a.id} className="flex items-center gap-2 py-1 pr-1 pl-4">
               <div className="flex min-w-0 flex-1 flex-col">
@@ -64,6 +60,12 @@ export function AkunSection() {
             </li>
           ))}
         </ul>
+      )}
+      {q.data && q.data.length > 0 && (
+        <Button variant="outline" onClick={() => setForm("baru")} className="self-start">
+          <Plus aria-hidden="true" />
+          Tambah akun
+        </Button>
       )}
       {form && <AkunDialog key={form === "baru" ? "baru" : form.id} akun={form === "baru" ? null : form} onClose={() => setForm(null)} />}
       {hapus && <HapusAkunDialog akun={hapus} onClose={() => setHapus(null)} />}

@@ -13,6 +13,21 @@ export const toWIBDate = (d: Date | string = new Date()) => ymd.format(new Date(
 /** "YYYY-MM-DD" (WIB) → instan pukul 00.00 WIB, untuk kolom tanggal di DB. */
 export const wibDateToInstant = (date: string) => new Date(`${date}T00:00:00+07:00`);
 
+/** Geser tanggal kalender "YYYY-MM-DD" sebanyak n hari. */
+export function tambahHari(date: string, n: number): string {
+  const d = new Date(`${date}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+}
+
+/** Senin pada minggu tanggal itu (minggu dimulai Senin). */
+export const awalMinggu = (date: string) => tambahHari(date, -((new Date(`${date}T00:00:00Z`).getUTCDay() + 6) % 7));
+
+export const awalBulan = (date: string) => `${date.slice(0, 8)}01`;
+
+/** n tanggal berurutan yang berakhir di `akhir` (termasuk). */
+export const deretHari = (akhir: string, n: number) => Array.from({ length: n }, (_, i) => tambahHari(akhir, i - n + 1));
+
 /** "12 Des 2026" */
 export const formatTanggal = (d: Date | string) => full.format(new Date(d));
 

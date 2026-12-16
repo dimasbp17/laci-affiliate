@@ -11,19 +11,26 @@ export function KontenThumb({
   alt,
   fallbackIcon: Icon,
   large = false,
+  label,
   className,
 }: {
   kontenId: number;
   alt: string;
   fallbackIcon: LucideIcon;
   large?: boolean;
+  /** Teks kecil di bawah ikon pengganti (mis. nama file) untuk kotak besar. */
+  label?: string;
   className?: string;
 }) {
   const [gagal, setGagal] = useState(false);
   if (gagal) {
     return (
-      <span {...(alt ? { role: "img", "aria-label": alt } : { "aria-hidden": true })} className={cn("flex items-center justify-center bg-muted text-muted-foreground", className)}>
-        <Icon className="size-6" aria-hidden="true" />
+      <span
+        {...(alt ? { role: "img", "aria-label": alt } : { "aria-hidden": true })}
+        className={cn("flex flex-col items-center justify-center gap-2 bg-muted px-2 text-muted-foreground", className)}
+      >
+        <Icon className="size-6" strokeWidth={1.5} aria-hidden="true" />
+        {label && <span className="w-full truncate text-center font-mono text-[11px]">{label}</span>}
       </span>
     );
   }

@@ -44,7 +44,7 @@ Semua teks UI dalam Bahasa Indonesia. Format uang Rupiah, tanggal dan zona waktu
 - Tailwind CSS 4 (plugin Vite) + tw-animate-css.
 - shadcn/ui (Radix, base color neutral) di `src/components/ui/`, class-variance-authority, helper `cn`.
 - Lucide React, Sonner (toast), next-themes (terang/gelap), date-fns, react-day-picker.
-- Font Plus Jakarta Sans via Fontsource.
+- Font via Fontsource: Bricolage Grotesque (display/judul), Geist (teks), Geist Mono (label laci, kode produk, angka kecil).
 - Desain mengikuti `DESIGN.md` (mobile-first).
 
 ### Kode bersama (`shared/`)
@@ -117,7 +117,7 @@ Semua teks UI dalam Bahasa Indonesia. Format uang Rupiah, tanggal dan zona waktu
 
 ### Fase 4 — Dashboard, filter & template
 - Halaman daftar produk: pencarian nama, filter kategori, filter "belum ada konten" / "ada konten belum diposting" / "sudah diposting", urutkan terbaru.
-- Dashboard: jumlah produk, konten per status, konten diposting minggu ini & bulan ini, grafik posting per hari 30 hari terakhir (Recharts), daftar konten "siap" yang belum diposting.
+- Dashboard: jumlah produk, konten per status, konten diposting minggu ini & bulan ini, perbandingan dengan minggu/bulan lalu, heatmap posting 5–6 minggu + streak + hari paling aktif, antrian konten "siap" yang belum diposting (lihat DESIGN.md §7).
 - Tabel `template_caption`: id, user_id, nama, isi. Placeholder `{nama_produk}`, `{harga}`, `{link}`. Saat mengisi caption konten, user bisa pilih template dan placeholder terisi otomatis.
 
 ### Fase 5 — PWA

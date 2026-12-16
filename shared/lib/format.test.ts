@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatTanggal, formatTanggalRelatif, toWIBDate, wibDateToInstant } from "./date.ts";
+import { awalBulan, awalMinggu, deretHari, formatTanggal, formatTanggalRelatif, tambahHari, toWIBDate, wibDateToInstant } from "./date.ts";
 import { formatRupiah, parseRupiahInput } from "./money.ts";
 
 describe("uang", () => {
@@ -20,6 +20,18 @@ describe("uang", () => {
 describe("tanggal WIB", () => {
   // 16 Des 2026 10.00 WIB
   const now = new Date("2026-12-16T03:00:00Z");
+  it("aritmetika tanggal kalender", () => {
+    expect(tambahHari("2026-12-31", 1)).toBe("2027-01-01");
+    expect(tambahHari("2026-03-01", -1)).toBe("2026-02-28");
+    expect(awalMinggu("2026-12-16")).toBe("2026-12-14"); // Rabu → Senin
+    expect(awalMinggu("2026-12-14")).toBe("2026-12-14"); // Senin
+    expect(awalMinggu("2026-12-20")).toBe("2026-12-14"); // Minggu
+    expect(awalBulan("2026-12-16")).toBe("2026-12-01");
+    const d = deretHari("2026-12-16", 30);
+    expect(d).toHaveLength(30);
+    expect(d[0]).toBe("2026-11-17");
+    expect(d[29]).toBe("2026-12-16");
+  });
   it("tanggal kalender WIB bolak-balik", () => {
     expect(toWIBDate(new Date("2026-12-15T18:00:00Z"))).toBe("2026-12-16");
     expect(wibDateToInstant("2026-12-16").toISOString()).toBe("2026-12-15T17:00:00.000Z");

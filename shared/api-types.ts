@@ -47,6 +47,8 @@ export interface RingkasanKonten {
   terakhirDiposting: string | null;
   /** Nama akun konten yang terakhir diposting. */
   akun: string | null;
+  /** Konten berstatus draft/siap. */
+  belumDiposting: number;
   /** Konten terbaru (untuk thumbnail kartu produk). */
   kontenTerbaruId: number | null;
 }
@@ -57,7 +59,15 @@ export interface ProdukItem extends Produk {
 
 export type HasilCek =
   | { status: "baru"; link: string; shopId: string; itemId: string }
-  | { status: "sudah_ada"; link: string; shopId: string; itemId: string; produk: ProdukItem }
+  | {
+      status: "sudah_ada";
+      link: string;
+      shopId: string;
+      itemId: string;
+      produk: ProdukItem;
+      /** Maks 4 konten terbaru produk ini, untuk mini-strip thumbnail. */
+      kontenTerbaru: { id: number; tipe: KontenTipe }[];
+    }
   | { status: "tidak_valid"; link: string; alasan: string };
 
 export interface Akun {
@@ -84,4 +94,41 @@ export interface Konten {
   tanggalPosting: string | null;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface TemplateCaption {
+  id: number;
+  nama: string;
+  isi: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface KontenSiap {
+  id: number;
+  produkId: number;
+  produkNama: string;
+  namaFile: string;
+  tipe: KontenTipe;
+  akunNama: string | null;
+  platform: Platform | null;
+}
+
+export interface Dashboard {
+  jumlahProduk: number;
+  /** Produk yang disimpan sejak Senin minggu ini. */
+  produkMingguIni: number;
+  konten: Record<KontenStatus, number>;
+  /** Diposting Senin–hari ini vs rentang yang sama minggu lalu. */
+  minggu: { ini: number; lalu: number };
+  /** Diposting tanggal 1–hari ini vs rentang yang sama bulan lalu. */
+  bulan: { ini: number; lalu: number };
+  /** Heatmap: Senin 5 minggu lalu sampai hari ini (WIB), urut naik, termasuk hari tanpa posting. */
+  harian: { tanggal: string; jumlah: number }[];
+  /** Hari berturut-turut dengan posting sampai hari ini (atau kemarin). */
+  streak: number;
+  /** 0 = Senin … 6 = Minggu, dari rentang heatmap; null kalau belum ada posting. */
+  hariTeraktif: number | null;
+  /** Antrian: konten "siap posting" terbaru (maks 12). */
+  siap: KontenSiap[];
 }
