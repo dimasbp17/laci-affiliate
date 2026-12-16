@@ -20,11 +20,3 @@ export function RequireAuth({ children }: { children: ReactNode }) {
   if (!status.data.user) return <Navigate to="/masuk" replace />;
   return children;
 }
-
-// shortcut: `/` hanya mengarahkan (→ /beranda atau /masuk); diganti landing page nanti.
-export function RootRedirect() {
-  const status = useAuthStatus();
-  if (status.isPending) return <Splash />;
-  if (status.isError) return <StatusError error={status.error} onRetry={() => status.refetch()} />;
-  return <Navigate to={status.data.user ? "/beranda" : "/masuk"} replace />;
-}

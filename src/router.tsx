@@ -1,6 +1,6 @@
 import type { ComponentType } from "react";
 import { createBrowserRouter, type RouteObject } from "react-router";
-import { RequireAuth, RootRedirect } from "@/components/auth-gate";
+import { RequireAuth } from "@/components/auth-gate";
 import { AppLayout } from "@/components/layout/app-layout";
 import { Splash } from "@/components/splash";
 import { MasukPage } from "@/pages/masuk";
@@ -38,7 +38,7 @@ export const router = createBrowserRouter([
     errorElement: <RouteErrorPage />,
     HydrateFallback: Splash,
     children: [
-      { path: "/", element: <RootRedirect /> },
+      { path: "/", lazy: page(() => import("@/pages/landing"), (m) => m.LandingPage) },
       { path: "/masuk", element: <MasukPage /> },
       {
         element: (
