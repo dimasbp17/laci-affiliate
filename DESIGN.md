@@ -202,7 +202,8 @@ Urutan dari atas (mobile & desktop):
 3. **Antrian posting** (`02 · ANTRIAN POSTING`): strip horizontal yang bisa digeser berisi thumbnail 9:16 konten berstatus `siap` (lebar ±128px mobile, ±160px desktop), dengan judul 1 baris dan tag (atau jumlah link) di bawahnya. Kosong → kalimat singkat + tombol outline "Buat konten".
 4. **Ringkasan** (`03 · RINGKASAN`), permukaan strip (bukan 3 kartu terpisah): satu baris berisi 3 angka besar (`font-display`) dipisah garis vertikal: Konten · Diposting minggu ini · Diposting bulan ini (dihitung dari catatan posting, jadi satu video yang diposting ke dua akun = 2). Di bawah angka, keterangan kecil dengan perbandingan ("+2 dari minggu lalu"). Di bawahnya **bar proporsi status konten**: satu bar horizontal tersegmentasi (draft/siap/diposting) dengan legenda angka.
 5. **Kalender posting** (`04 · KONSISTENSI`): heatmap gaya kalender 6 minggu terakhir dari tabel posting (kotak kecil per hari, skala `--heat-0..4`), plus "Streak: 3 hari" dan "Hari paling aktif: Jumat". Sediakan tooltip per kotak dan tabel alternatif untuk aksesibilitas.
-6. **Draft terbaru** (`05 · DRAFT TERBARU`): sampai 6 kartu konten (grid thumbnail), tautan "Semua draft" di kanan label.
+6. **Komisi** (`05 · KOMISI`, meta "Dari N posting"): dua angka besar `formatRupiah` dipisah garis vertikal, "Bulan ini" (+ selisih Rupiah dari tanggal 1 sampai tanggal yang sama bulan lalu) dan "Semua waktu", lalu daftar "Paling cuan" (maks 5, `rounded-xl border divide-y`: nomor mono, thumbnail kotak kecil, judul, komisi tebal; seluruh baris link ke detail). Desktop: angka 2/5 kolom, daftar 3/5. Belum ada komisi → satu kalimat yang menunjuk ke "Isi komisi" di kartu Posting, bukan angka nol.
+7. **Draft terbaru** (`06 · DRAFT TERBARU`): sampai 6 kartu konten (grid thumbnail), tautan "Semua draft" di kanan label.
 
 Desktop: baris 2 (hero) lebar penuh; baris 4 dan 5 bisa berdampingan (`grid-cols-5`, ringkasan 3 kolom, kalender 2 kolom).
 

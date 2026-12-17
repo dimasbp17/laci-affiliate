@@ -125,7 +125,7 @@ Semua query tetap WAJIB difilter `user_id`. Hapus konten ikut menghapus file/tag
   - `POST /api/konten/:id/link` (banyak link sekaligus, dipisah baris baru, maks 50; di-parse & di-resolve seperti v1; link tidak valid dikembalikan dengan alasannya, yang valid disimpan; duplikat dalam konten dilewati), `DELETE /api/konten/:id/link/:linkId`.
   - `POST /api/konten/:id/posting` (akun/platform/tanggal, opsional sekaligus tempel link), `DELETE /api/konten/:id/posting/:postingId`.
   - `POST /api/cari-link` (banyak link): per link, daftar konten yang menempel link itu (judul, status, tanggal posting terakhir) atau "belum pernah dipakai".
-  - `GET /api/tag` (tag yang pernah dipakai, untuk saran & filter). `GET /api/dashboard` disesuaikan.
+  - `GET /api/tag` (tag yang pernah dipakai, untuk saran & filter). `GET /api/dashboard` disesuaikan; juga mengembalikan `komisi` (bulan ini, bulan lalu sampai tanggal yang sama, total, jumlah posting terisi; dikelompokkan menurut tanggal posting) dan `palingCuan` (5 konten dengan total komisi tertinggi, > 0).
 - Thumbnail: `GET /api/konten-file/:id/thumbnail` (pola v1). Konten memakai thumbnail file `jadi` pertama, atau file pertama bila belum ada yang jadi.
 - Unit test: parser tag & placeholder template, penggabungan posting, dan migrasi data (dijalankan pada seed lokal, hasil dicocokkan jumlahnya).
 

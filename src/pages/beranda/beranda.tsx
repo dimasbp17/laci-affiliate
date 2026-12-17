@@ -4,7 +4,7 @@ import { Link, useNavigate } from "react-router";
 import { toast } from "sonner";
 import type { Dashboard, KontenRingkas } from "@shared/api-types";
 import { KONTEN_STATUS, type KontenStatus } from "@shared/konten";
-import { formatNumber } from "@shared/lib/money";
+import { formatNumber, formatRupiah } from "@shared/lib/money";
 import { HeatmapPosting } from "@/components/heatmap-posting";
 import { DrawerLabel, drawerActionClass, drawerMetaClass } from "@/components/drawer-label";
 import { KontenKartu } from "@/components/konten-daftar";
@@ -56,6 +56,7 @@ export function BerandaPage() {
             <Ringkasan d={q.data} className="lg:col-span-3" />
             <KalenderPosting d={q.data} className="lg:col-span-2" />
           </div>
+          <Komisi d={q.data} />
           <DraftTerbaru draft={q.data.draft} />
         </>
       )}
@@ -245,12 +246,71 @@ function KalenderPosting({ d, className }: { d: Dashboard; className?: string })
   );
 }
 
+/** Bagian 05 Beranda: komisi dari catatan posting dan konten yang paling menghasilkan. */
+function Komisi({ d }: { d: Dashboard }) {
+  const { bulanIni, bulanLalu, total, terisi } = d.komisi;
+  const beda = bulanIni - bulanLalu;
+  return (
+    <section aria-labelledby="komisi-label" className="flex flex-col gap-5">
+      <DrawerLabel nomor={5} id="komisi-label" action={terisi > 0 && <span className={drawerMetaClass}>Dari {formatNumber(terisi)} posting</span>}>
+        Komisi
+      </DrawerLabel>
+      {terisi === 0 ? (
+        <p className="max-w-2xl text-sm text-muted-foreground">
+          Belum ada komisi tercatat. Buka konten yang sudah diposting, lalu tekan <span className="font-medium text-foreground">Isi komisi</span> di
+          kartu Posting. Angkanya ada di dashboard affiliate. Dari situ Laci menunjukkan video mana yang paling menghasilkan.
+        </p>
+      ) : (
+        <div className="grid gap-8 md:gap-10 lg:grid-cols-5">
+          <dl className="grid grid-cols-2 divide-x self-start lg:col-span-2">
+            <div className="flex min-w-0 flex-col gap-1 pr-3 md:pr-5">
+              <dt className="text-xs text-muted-foreground">Bulan ini</dt>
+              <dd className="font-display text-3xl font-semibold tracking-tight tabular-nums md:text-4xl">{formatRupiah(bulanIni)}</dd>
+              <dd className="text-xs text-muted-foreground">
+                {beda === 0 ? "sama dengan bulan lalu" : `${beda > 0 ? "+" : "−"}${formatRupiah(Math.abs(beda))} dari bulan lalu`}
+              </dd>
+            </div>
+            <div className="flex min-w-0 flex-col gap-1 pl-3 md:pl-5">
+              <dt className="text-xs text-muted-foreground">Semua waktu</dt>
+              <dd className="font-display text-3xl font-semibold tracking-tight tabular-nums md:text-4xl">{formatRupiah(total)}</dd>
+              <dd className="text-xs text-muted-foreground">menurut tanggal posting</dd>
+            </div>
+          </dl>
+          <div className="flex flex-col gap-3 lg:col-span-3">
+            <p className="text-sm font-medium">Paling cuan</p>
+            <ol className="divide-y rounded-xl border">
+              {d.palingCuan.map((k, i) => (
+                <li key={k.id}>
+                  <Link
+                    to={`/konten/${k.id}`}
+                    className="flex items-center gap-3 rounded-xl p-2.5 outline-none hover:bg-muted/60 focus-visible:ring-3 focus-visible:ring-ring md:px-3"
+                  >
+                    <span className="w-4 shrink-0 text-center font-mono text-xs text-muted-foreground tabular-nums">{i + 1}</span>
+                    <KontenThumb
+                      fileId={k.thumb?.id ?? null}
+                      alt=""
+                      fallbackIcon={k.thumb?.tipe === "foto" ? ImageIcon : Film}
+                      className="aspect-square w-10 shrink-0 rounded-lg [&_svg]:size-4"
+                    />
+                    <span className="min-w-0 flex-1 truncate text-sm font-medium">{k.judul}</span>
+                    <span className="shrink-0 text-sm font-semibold tabular-nums">{formatRupiah(k.komisi)}</span>
+                  </Link>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}
+
 function DraftTerbaru({ draft }: { draft: KontenRingkas[] }) {
   if (draft.length === 0) return null;
   return (
     <section aria-labelledby="draft-label" className="flex flex-col gap-4">
       <DrawerLabel
-        nomor={5}
+        nomor={6}
         id="draft-label"
         action={
           <Link to="/konten?status=draft" className={drawerActionClass}>

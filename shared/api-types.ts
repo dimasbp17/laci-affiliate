@@ -167,6 +167,13 @@ export interface Dashboard {
   siap: KontenRingkas[];
   /** Draft terbaru diubah (maks 6). */
   draft: KontenRingkas[];
+  /**
+   * Komisi (Rupiah) dari catatan posting, dikelompokkan menurut tanggal posting. `bulanLalu` = tanggal 1 sampai
+   * tanggal yang sama bulan lalu. `terisi` = jumlah posting yang komisinya sudah diisi.
+   */
+  komisi: { bulanIni: number; bulanLalu: number; total: number; terisi: number };
+  /** Konten dengan total komisi tertinggi sepanjang waktu (maks 5, hanya yang > 0). */
+  palingCuan: (KontenRingkas & { komisi: number })[];
 }
 
 /** DELETE /api/konten/:id. `sampah` hanya ada kalau diminta (?sampah=1): hasil memindahkan file ke Sampah Drive. */
