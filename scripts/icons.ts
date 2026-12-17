@@ -78,11 +78,11 @@ const og = await satori(
   el("div", { width: 1056, height: 486, display: "flex", flexDirection: "column", padding: 72, background: warna.ink, color: warna.inkFg }, [
     el("div", { display: "flex", alignItems: "center", gap: 20 }, [
       { type: "img", props: { width: 64, height: 64, src: `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">${mark(warna.heat1)}</svg>`)}` } },
-      el("span", { fontFamily: "Bricolage", fontWeight: 600, fontSize: 44, letterSpacing: -1 }, "Laci"),
+      el("span", { fontFamily: "Archivo", fontWeight: 600, fontSize: 44, letterSpacing: -1 }, "Laci"),
     ]),
     el("div", { display: "flex", flexDirection: "column", gap: 4, width: 1000, marginTop: "auto" }, [
-      el("span", { fontFamily: "Bricolage", fontWeight: 700, fontSize: 72, lineHeight: 1.05, letterSpacing: -2 }, "Pernah bikin video produk ini belum?"),
-      el("span", { fontFamily: "Bricolage", fontWeight: 700, fontSize: 72, lineHeight: 1.05, letterSpacing: -2, color: warna.heat1 }, "Laci tahu jawabannya."),
+      el("span", { fontFamily: "Archivo", fontWeight: 700, fontSize: 72, lineHeight: 1.05, letterSpacing: -2 }, "Pernah bikin video produk ini belum?"),
+      el("span", { fontFamily: "Archivo", fontWeight: 700, fontSize: 72, lineHeight: 1.05, letterSpacing: -2, color: warna.heat1 }, "Laci tahu jawabannya."),
     ]),
     el("span", { fontFamily: "Geist", fontSize: 28, marginTop: 24, color: warna.tint }, "Catat dan cek konten affiliate Shopee. File tetap di Google Drive kamu."),
   ]),
@@ -90,8 +90,8 @@ const og = await satori(
     width: 1200,
     height: 630,
     fonts: [
-      { name: "Bricolage", data: font("bricolage-grotesque/files/bricolage-grotesque-latin-600-normal.woff"), weight: 600 },
-      { name: "Bricolage", data: font("bricolage-grotesque/files/bricolage-grotesque-latin-700-normal.woff"), weight: 700 },
+      { name: "Archivo", data: font("archivo/files/archivo-latin-600-normal.woff"), weight: 600 },
+      { name: "Archivo", data: font("archivo/files/archivo-latin-700-normal.woff"), weight: 700 },
       { name: "Geist", data: font("geist/files/geist-latin-400-normal.woff"), weight: 400 },
     ],
   },

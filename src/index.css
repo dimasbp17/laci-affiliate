@@ -1,7 +1,7 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
-@import "@fontsource-variable/bricolage-grotesque";
+@import "@fontsource-variable/archivo";
 @import "@fontsource-variable/geist";
 @import "@fontsource-variable/geist-mono";
 
@@ -10,7 +10,7 @@
 /* Token DESIGN.md v2 §3–4: kertas dingin, biru tinta, tint/ink, heatmap, status. */
 @theme inline {
   --font-sans: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
-  --font-display: "Bricolage Grotesque Variable", "Geist Variable", ui-sans-serif, sans-serif;
+  --font-display: "Archivo Variable", "Geist Variable", ui-sans-serif, sans-serif;
   --font-heading: var(--font-display);
   --font-mono: "Geist Mono Variable", ui-monospace, monospace;
   --color-background: var(--background);

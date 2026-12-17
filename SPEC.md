@@ -44,7 +44,7 @@ Semua teks UI dalam Bahasa Indonesia. Format uang Rupiah, tanggal dan zona waktu
 - Tailwind CSS 4 (plugin Vite) + tw-animate-css.
 - shadcn/ui (Radix, base color neutral) di `src/components/ui/`, class-variance-authority, helper `cn`.
 - Lucide React, Sonner (toast), next-themes (terang/gelap), date-fns, react-day-picker.
-- Font via Fontsource: Bricolage Grotesque (display/judul), Geist (teks), Geist Mono (label laci, kode produk, angka kecil).
+- Font via Fontsource: Archivo (display/judul), Geist (teks), Geist Mono (label laci, kode produk, angka kecil).
 - Desain mengikuti `DESIGN.md` (mobile-first).
 
 ### Kode bersama (`shared/`)

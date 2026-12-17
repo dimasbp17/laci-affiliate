@@ -60,7 +60,7 @@ export function DevUiPage() {
 
       <section className="flex flex-col gap-4">
         <DrawerLabel nomor={2}>Tipografi</DrawerLabel>
-        <p className="font-display text-2xl font-semibold tracking-tight md:text-3xl">Judul halaman · Bricolage Grotesque</p>
+        <p className="font-display text-2xl font-semibold tracking-tight md:text-3xl">Judul halaman · Archivo</p>
         <p className="font-display text-4xl font-semibold tracking-tight tabular-nums md:text-5xl">1.284</p>
         <p className="text-base font-semibold">Judul seksi · Geist</p>
         <p className="text-sm">Teks isi Geist 14px untuk paragraf, tombol, dan form.</p>

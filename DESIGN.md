@@ -129,7 +129,7 @@ Tiga peran font, semua via Fontsource (variable):
 
 | Peran | Font | Dipakai untuk |
 |---|---|---|
-| Display | **Bricolage Grotesque** (`@fontsource-variable/bricolage-grotesque`) | Judul halaman, angka statistik besar, judul hero |
+| Display | **Archivo** (`@fontsource-variable/archivo`) | Judul halaman, angka statistik besar, judul hero |
 | Teks | **Geist** (`@fontsource-variable/geist`) | Semua teks isi, tombol, form |
 | Mono | **Geist Mono** (`@fontsource-variable/geist-mono`) | Label laci, ID produk, tanggal di tabel, angka kecil |
 
@@ -187,7 +187,7 @@ Komponen `DrawerLabel`: `01 · NAMA SEKSI` + garis tipis yang mengisi sisa lebar
 Satu komponen `ResponsiveDialog` (Drawer/Dialog sesuai lebar layar).
 
 ### Logo
-Logomark SVG buatan sendiri: bentuk laci geometris (persegi membulat dengan satu garis horizontal dan pegangan kecil), satu warna `primary`, garis tebal konsisten. Wordmark "Laci" memakai Bricolage Grotesque semibold. Logomark yang sama dipakai untuk favicon dan ikon PWA. Jangan memakai ikon Lucide sebagai logo.
+Logomark SVG buatan sendiri: bentuk laci geometris (persegi membulat dengan satu garis horizontal dan pegangan kecil), satu warna `primary`, garis tebal konsisten. Wordmark "Laci" memakai Archivo semibold. Logomark yang sama dipakai untuk favicon dan ikon PWA. Jangan memakai ikon Lucide sebagai logo.
 
 ---
 
@@ -293,7 +293,7 @@ Untuk halaman di luar app yang memperkenalkan Laci dalam satu layar (masuk, nant
 - Semua seksi memakai kartu ber-border yang sama.
 - Grafik batang yang hampir kosong.
 - Gradien dekoratif, glassmorphism, bayangan tebal, maskot/ilustrasi, emoji di UI.
-- Font Plus Jakarta Sans, warna oranye/krem (milik Kocek), warna merek platform.
+- Font Bricolage Grotesque (terlalu umum di proyek buatan AI), Plus Jakarta Sans, warna oranye/krem (milik Kocek), warna merek platform.
 - Lebih dari satu tombol `primary` per layar. Teks di bawah 11px.
 - Warna/ukuran hardcode di komponen; selalu pakai token dan skala Tailwind.
 - Menulis ulang komponen yang sudah ada di shadcn.
