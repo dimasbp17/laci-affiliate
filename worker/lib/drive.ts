@@ -6,12 +6,12 @@ import { getGoogleAccessToken } from "./google";
 type DriveEnv = Parameters<typeof getGoogleAccessToken>[0];
 
 /** Panggil Drive API v3 dengan token pengguna. Melempar HttpError ramah kalau gagal. */
-export async function driveApi<T>(env: DriveEnv, db: Db, userId: number, path: string, body?: unknown) {
+export async function driveApi<T>(env: DriveEnv, db: Db, userId: number, path: string, body?: unknown, method = body ? "POST" : "GET") {
   const { accessToken } = await getGoogleAccessToken(env, db, userId);
   let res: Response;
   try {
     res = await fetch(`https://www.googleapis.com/drive/v3/${path}`, {
-      method: body ? "POST" : "GET",
+      method,
       headers: { Authorization: `Bearer ${accessToken}`, ...(body ? { "Content-Type": "application/json" } : {}) },
       body: body ? JSON.stringify(body) : undefined,
     });
@@ -51,3 +51,7 @@ export async function driveFolder(env: DriveEnv, db: Db, userId: number, nama: s
   );
   return data.files[0]?.id ?? buatFolder(env, db, userId, nama, parentId);
 }
+
+/** Pindahkan file/folder ke Sampah Drive (bukan hapus permanen: masih bisa dipulihkan 30 hari). Isi folder ikut. */
+export const pindahKeSampah = (env: DriveEnv, db: Db, userId: number, fileId: string) =>
+  driveApi(env, db, userId, `files/${encodeURIComponent(fileId)}?fields=id&supportsAllDrives=true`, { trashed: true }, "PATCH");

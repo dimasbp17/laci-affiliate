@@ -166,3 +166,6 @@ export interface Dashboard {
   /** Draft terbaru diubah (maks 6). */
   draft: KontenRingkas[];
 }
+
+/** DELETE /api/konten/:id. `sampah` hanya ada kalau diminta (?sampah=1): hasil memindahkan file ke Sampah Drive. */
+export type HasilHapusKonten = { ok: true; sampah?: { dipindah: number; dilewati: number; gagal: number } };

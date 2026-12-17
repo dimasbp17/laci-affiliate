@@ -572,7 +572,7 @@ const FAQ: [string, string][] = [
   ],
   [
     "Kalau konten saya hapus di Laci, file di Drive ikut terhapus?",
-    "Tidak. Yang terhapus hanya catatannya di Laci. File tetap ada di Drive kamu.",
+    "Tidak, kecuali kamu memilihnya. Secara bawaan yang terhapus hanya catatannya di Laci. Kalau kamu centang pindahkan ke sampah, file-nya dipindah ke sampah Google Drive dan masih bisa dipulihkan selama 30 hari.",
   ],
   [
     "Apakah Laci mengambil data produk dari Shopee?",

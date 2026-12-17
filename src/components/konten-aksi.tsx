@@ -1,5 +1,5 @@
-import { Eye, Loader2, Trash2 } from "lucide-react";
-import { useState, type FormEvent } from "react";
+import { Clapperboard, Eye, HardDrive, Loader2, Trash2, X } from "lucide-react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Link } from "react-router";
 import { toast } from "sonner";
 import type { KontenDetail } from "@shared/api-types";
@@ -73,11 +73,24 @@ export function HapusKontenDialog({
   onDihapus?: () => void;
 }) {
   const hapus = useHapusKonten(k.id);
+  const [sampah, setSampah] = useState(false);
+  // Pilihan buang ke sampah selalu mulai dari "tidak" setiap dialog dibuka.
+  useEffect(() => {
+    if (open) setSampah(false);
+  }, [open]);
 
   function konfirmasi() {
-    hapus.mutate(undefined, {
-      onSuccess: () => {
-        toast.success("Konten dihapus");
+    hapus.mutate(sampah, {
+      onSuccess: (h) => {
+        const s = h.sampah;
+        toast.success("Konten dihapus", {
+          description:
+            s &&
+            [s.dipindah && `${s.dipindah} file dipindahkan ke sampah Drive`, s.dilewati && `${s.dilewati} file dilewati karena dipakai konten lain`]
+              .filter(Boolean)
+              .join(" · "),
+        });
+        if (s?.gagal) toast.warning(`${s.gagal} file tidak bisa dipindahkan ke sampah. Hapus sendiri dari Google Drive kalau perlu.`);
         onOpenChange(false);
         onDihapus?.();
       },
@@ -89,8 +102,15 @@ export function HapusKontenDialog({
     <ResponsiveDialog
       open={open}
       onOpenChange={onOpenChange}
-      title="Hapus konten ini?"
-      description={`"${k.judul}" beserta catatan file, link, dan posting-nya di Laci akan dihapus. File di Google Drive tidak ikut terhapus.`}
+      title={
+        <span className="flex items-center gap-3">
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-status-invalid-soft text-destructive">
+            <Trash2 className="size-5" aria-hidden="true" />
+          </span>
+          Hapus konten ini?
+        </span>
+      }
+      description="Tindakan ini tidak bisa dibatalkan."
       footer={
         <>
           <Button variant="destructive" disabled={hapus.isPending} onClick={konfirmasi}>
@@ -102,7 +122,53 @@ export function HapusKontenDialog({
           </Button>
         </>
       }
-    />
+    >
+      <div className="flex flex-col gap-4 py-1">
+        <p className="flex items-center gap-3 rounded-xl bg-muted px-3 py-2.5">
+          <Clapperboard className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+          <span className="line-clamp-2 text-sm font-medium">{k.judul}</span>
+        </p>
+        <div className="grid gap-4 text-sm sm:grid-cols-2">
+          <div className="flex flex-col gap-2">
+            <p className="font-mono text-[11px] tracking-[0.12em] text-muted-foreground uppercase">Dihapus dari Laci</p>
+            <ul className="flex flex-col gap-1.5">
+              {["Judul, tag, dan caption", "Catatan file", "Link produk", "Riwayat posting"].map((t) => (
+                <li key={t} className="flex items-center gap-2">
+                  <X className="size-4 shrink-0 text-destructive" aria-hidden="true" />
+                  {t}
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div className="flex flex-col gap-2">
+            <p className="font-mono text-[11px] tracking-[0.12em] text-muted-foreground uppercase">{sampah ? "Ke sampah Drive" : "Tetap aman"}</p>
+            {sampah ? (
+              <p className="flex items-start gap-2">
+                <Trash2 className="mt-0.5 size-4 shrink-0 text-destructive" aria-hidden="true" />
+                Video, foto, dan folder konten ini. Masih bisa dipulihkan dari sampah Drive selama 30 hari.
+              </p>
+            ) : (
+              <p className="flex items-start gap-2">
+                <HardDrive className="mt-0.5 size-4 shrink-0 text-status-baru" aria-hidden="true" />
+                Video dan foto di Google Drive kamu tidak ikut terhapus.
+              </p>
+            )}
+          </div>
+        </div>
+        <label className="flex cursor-pointer items-start gap-3 rounded-xl border p-3 has-checked:border-destructive/40 has-checked:bg-status-invalid-soft">
+          <input
+            type="checkbox"
+            checked={sampah}
+            onChange={(e) => setSampah(e.target.checked)}
+            className="mt-0.5 size-4 shrink-0 accent-destructive"
+          />
+          <span className="flex flex-col gap-0.5 text-sm">
+            <span className="font-medium">Pindahkan juga file-nya ke sampah Google Drive</span>
+            <span className="text-xs text-muted-foreground">File yang juga dipakai konten lain tidak disentuh.</span>
+          </span>
+        </label>
+      </div>
+    </ResponsiveDialog>
   );
 }
 

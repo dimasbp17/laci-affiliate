@@ -1,6 +1,6 @@
-import { and, count, desc, eq, getTableColumns, inArray, sql, type SQL } from "drizzle-orm";
+import { and, count, desc, eq, getTableColumns, inArray, ne, sql, type SQL } from "drizzle-orm";
 import { Hono } from "hono";
-import type { HasilTempelLink } from "@shared/api-types";
+import type { HasilHapusKonten, HasilTempelLink } from "@shared/api-types";
 import { postingSama, tipeDariMime, tolakUbahStatus, type KontenTipe } from "@shared/konten";
 import { KONTEN_PER_HALAMAN, parseKontenQuery } from "@shared/konten-filter";
 import { tambahHari, toWIBDate, wibDateToInstant } from "@shared/lib/date";
@@ -16,9 +16,10 @@ import {
 import { MAX_CEK_LINKS, pecahLink, produkLinkAsli } from "@shared/shopee";
 import type { Db } from "../db/client";
 import { akun, konten, kontenFile, kontenTag, linkProduk, posting } from "../db/schema";
-import { buatFolder, driveFile, driveFolder } from "../lib/drive";
+import { buatFolder, driveFile, driveFolder, pindahKeSampah } from "../lib/drive";
 import { HttpError, parseId, parseJson } from "../lib/http";
 import { resolveShopeeLink } from "../lib/resolve-link";
+import { rencanaSampah } from "../lib/sampah";
 import type { AppEnv } from "../types";
 
 /*
@@ -208,15 +209,50 @@ kontenRoutes.put("/:id", async (c) => {
 });
 
 /** File, tag, link, dan posting ikut terhapus lewat foreign key. File di Google Drive tidak disentuh. */
+/**
+ * Hapus konten. Dengan ?sampah=1 file-nya (dan folder konten) juga dipindahkan ke Sampah Drive setelah catatan
+ * dihapus; gagal di Drive tidak membatalkan penghapusan, hanya dilaporkan.
+ * shortcut: file dibuang satu per satu dalam request ini; konten dengan puluhan file bisa mendekati batas subrequest Worker.
+ */
 kontenRoutes.delete("/:id", async (c) => {
-  const row = await c
-    .get("db")
-    .delete(konten)
-    .where(milikKonten(parseId(c.req.param("id"), kontenTidakAda), c.get("user").id))
-    .returning({ id: konten.id })
-    .get();
-  if (!row) throw kontenTidakAda();
-  return c.json({ ok: true });
+  const db = c.get("db");
+  const userId = c.get("user").id;
+  const id = parseId(c.req.param("id"), kontenTidakAda);
+  const k = await ambilKonten(db, id, userId);
+
+  let rencana: ReturnType<typeof rencanaSampah> | null = null;
+  if (c.req.query("sampah") === "1") {
+    const ids = (await db.select({ f: kontenFile.gdriveFileId }).from(kontenFile).where(eq(kontenFile.kontenId, id)).all()).map((r) => r.f);
+    const lain = new Set<string>();
+    // D1 maksimal 100 parameter per query.
+    for (let i = 0; i < ids.length; i += 90) {
+      const rows = await db
+        .select({ f: kontenFile.gdriveFileId })
+        .from(kontenFile)
+        .where(and(eq(kontenFile.userId, userId), ne(kontenFile.kontenId, id), inArray(kontenFile.gdriveFileId, ids.slice(i, i + 90))))
+        .all();
+      for (const r of rows) lain.add(r.f);
+    }
+    rencana = rencanaSampah(ids, lain, { id: k.gdriveFolderId, lama: k.folderLama });
+  }
+
+  await db.delete(konten).where(milikKonten(id, userId));
+  if (!rencana) return c.json({ ok: true } satisfies HasilHapusKonten);
+
+  // Berurutan, bukan paralel: tiap panggilan bisa memperbarui token Google.
+  let dipindah = 0;
+  let gagal = 0;
+  for (const f of rencana.file) {
+    try {
+      await pindahKeSampah(c.env, db, userId, f);
+      dipindah++;
+    } catch (e) {
+      // File yang sudah tidak ada di Drive tidak dihitung gagal.
+      if (!(e instanceof HttpError && e.code === "drive_not_found")) gagal++;
+    }
+  }
+  if (rencana.folder) await pindahKeSampah(c.env, db, userId, rencana.folder).catch(() => {});
+  return c.json({ ok: true, sampah: { dipindah, dilewati: rencana.dilewati, gagal } } satisfies HasilHapusKonten);
 });
 
 /* ---------- Folder & file Drive ---------- */

@@ -103,7 +103,7 @@ Model v1 berpusat pada produk: 1 produk = 1 link Shopee (`UNIQUE (user_id, shop_
 | `posting` | id, user_id, konten_id, akun_id (nullable), platform, tanggal_posting, created_at | Satu konten boleh diposting ke beberapa platform/akun. |
 | `akun`, `template_caption` | tetap | Placeholder template baru: `{judul}`, `{tag}` (dipisah spasi, diawali `#`), `{daftar_link}` (link produk yang sudah tercatat, satu per baris). |
 
-Semua query tetap WAJIB difilter `user_id`. Hapus konten ikut menghapus file/tag/link/posting di DB, TIDAK menghapus file di Drive.
+Semua query tetap WAJIB difilter `user_id`. Hapus konten ikut menghapus file/tag/link/posting di DB. File di Drive tidak disentuh, kecuali pengguna memilih "pindahkan juga ke sampah Google Drive" di dialog hapus: file konten dipindah ke Sampah Drive (masih bisa dipulihkan 30 hari), file yang juga dipakai konten lain dilewati, folder konten ikut hanya kalau miliknya sendiri (bukan folder hasil migrasi) dan tidak ada file yang dilewati. Gagal di Drive tidak membatalkan penghapusan, hanya dilaporkan.
 
 **Folder Drive:** `Laci/<YYYY-MM> <judul>/` untuk file jadi, subfolder `mentah/` untuk file mentah. ID folder disimpan di `konten.gdrive_folder_id`, jadi mengganti judul tidak memecah folder (folder di Drive tidak ikut di-rename). Konten hasil migrasi v1 memakai folder lama `Laci/<nama produk>` yang dicari sekali lalu ID-nya disimpan.
 

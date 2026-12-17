@@ -125,6 +125,10 @@ export function PrivasiPage() {
       <Seksi nomor={6} judul="Menghapus data">
         <ul>
           <li>
+            Menghapus konten di Laci hanya menghapus catatannya. File di Google Drive baru ikut dipindah ke sampah Drive kalau kamu
+            mencentang pilihan itu di dialog hapus, dan masih bisa dipulihkan dari sampah Drive selama 30 hari.
+          </li>
+          <li>
             Hapus akun dari halaman Pengaturan di aplikasi. Semua data kamu di Laci langsung dihapus dan izin Google dicabut. File di Google
             Drive tidak ikut terhapus.
           </li>

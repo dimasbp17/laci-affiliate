@@ -3,6 +3,7 @@ import type {
   Akun,
   Dashboard,
   HasilCariLink,
+  HasilHapusKonten,
   HasilTempelLink,
   KontenDetail,
   KontenFile,
@@ -93,7 +94,7 @@ export const useUbahKonten = (id: number) =>
 export function useHapusKonten(id: number) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: () => api<{ ok: true }>(`/api/konten/${id}`, { method: "DELETE" }),
+    mutationFn: (sampah: boolean) => api<HasilHapusKonten>(`/api/konten/${id}${sampah ? "?sampah=1" : ""}`, { method: "DELETE" }),
     onSuccess: () => {
       qc.removeQueries({ queryKey: kontenKeys.detail(id) });
       return qc.invalidateQueries({ queryKey: kontenKeys.all });
