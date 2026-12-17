@@ -27,7 +27,7 @@ export function LandingPage() {
   if (status.data?.user) return <Navigate to="/beranda" replace />;
 
   return (
-    <div data-landing className="min-h-dvh bg-background text-foreground">
+    <div data-landing className="latar-arsip min-h-dvh bg-background text-foreground">
       <title>Laci: cek dulu sebelum bikin video produk yang sama</title>
       {/* Menempel di atas. Saat discroll: latar 90% + blur supaya isi di bawahnya tetap terasa tapi teks menu tetap AA (diukur di atas panel ink). */}
       <header
@@ -60,16 +60,26 @@ export function LandingPage() {
       </header>
 
       <main>
-        <section className={`${WADAH} grid items-start gap-12 pt-8 pb-12 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:gap-14 md:pt-20 md:pb-16`}>
-          <div className="flex flex-col gap-6 md:sticky md:top-24">
-            <h1 className="font-display text-[2.5rem] leading-[1.04] font-semibold tracking-tight text-balance md:text-6xl md:leading-[1.02]">
-              Pernah bikin video produk ini belum? <span className="text-primary">Laci tahu jawabannya.</span>
+        {/* Hero rata tengah; tiap baris muncul bertahap saat halaman dibuka (animate-hero, --i = urutan). */}
+        <section className={`${WADAH} flex flex-col items-center gap-8 pb-12 text-center md:gap-12 md:pb-20`}>
+          {/* Setinggi layar dikurangi navbar: demo di bawahnya baru terlihat setelah discroll. */}
+          <div className="flex min-h-[calc(100svh-4rem)] max-w-4xl flex-col items-center justify-center gap-6 py-12">
+            <p className="animate-hero font-mono text-[11px] tracking-[0.12em] text-muted-foreground uppercase" style={urutanHero(0)}>
+              Arsip konten affiliate Shopee
+            </p>
+            <h1 className="font-display text-[2.5rem] leading-[1.04] font-semibold tracking-tight text-balance md:text-7xl md:leading-[1.02]">
+              <span className="animate-hero inline-block" style={urutanHero(1)}>
+                Pernah bikin video produk ini belum?
+              </span>{" "}
+              <span className="animate-hero inline-block text-primary" style={urutanHero(2)}>
+                Laci tahu jawabannya.
+              </span>
             </h1>
-            <p className="max-w-[34rem] text-base leading-relaxed text-muted-foreground md:text-lg">
+            <p className="animate-hero max-w-2xl text-base leading-relaxed text-pretty text-muted-foreground md:text-lg" style={urutanHero(3)}>
               Tempel link produk Shopee, Laci cek apakah kamu pernah membuat kontennya. Video dan fotonya tetap tersimpan di Google
               Drive kamu.
             </p>
-            <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
+            <div className="animate-hero flex flex-col items-center gap-2 sm:flex-row sm:gap-4" style={urutanHero(4)}>
               <Button asChild className="h-12 px-6 text-base md:h-12 md:px-6">
                 <Link to="/masuk">Masuk</Link>
               </Button>
@@ -77,9 +87,10 @@ export function LandingPage() {
                 <a href="#cara-kerja">Lihat cara kerja</a>
               </Button>
             </div>
-            <p className="text-sm text-muted-foreground">Gratis selama masa beta.</p>
           </div>
-          <DemoCek />
+          <div className="animate-hero w-full text-left" style={urutanHero(5)}>
+            <DemoCek />
+          </div>
         </section>
 
         <Suspense fallback={null}>
@@ -104,6 +115,9 @@ function useDiscroll() {
   }, []);
   return discroll;
 }
+
+/** Urutan muncul hero: jeda 90ms per baris (lihat animate-hero di index.css). */
+const urutanHero = (i: number) => ({ "--i": i }) as CSSProperties;
 
 /** Masuk bertahap 30ms per kartu, sama dengan hasil cek di aplikasi. */
 const stagger = (i: number) => ({ "--i": Math.min(i, 9) }) as CSSProperties;
@@ -143,8 +157,14 @@ function DemoCek() {
   const jumlah = (s: HasilDemo["status"]) => daftar.filter((h) => h.status === s).length;
 
   return (
-    <div className="flex min-w-0 flex-col gap-5">
-      <form ref={ref} onSubmit={cek} aria-labelledby="demo-label" className="flex flex-col gap-4 rounded-2xl bg-tint p-4 text-tint-foreground md:p-6">
+    // Desktop: kiri form cek (menempel saat hasil discroll), kanan hasilnya. Mobile: bertumpuk.
+    <div className="grid min-w-0 gap-5 md:grid-cols-2 md:items-start md:gap-8">
+      <form
+        ref={ref}
+        onSubmit={cek}
+        aria-labelledby="demo-label"
+        className="flex flex-col gap-4 rounded-2xl bg-tint p-4 text-tint-foreground md:sticky md:top-24 md:p-6"
+      >
         <div className="flex flex-col gap-1">
           <p className="font-mono text-[11px] tracking-[0.12em] uppercase">Coba di sini · data contoh</p>
           <label id="demo-label" htmlFor="demo-teks" className="font-display text-xl leading-snug font-semibold tracking-tight">
@@ -157,7 +177,7 @@ function DemoCek() {
           value={teks}
           onChange={(e) => setTeks(e.target.value)}
           spellCheck={false}
-          className="min-h-24 font-mono text-xs leading-relaxed md:text-xs"
+          className="min-h-24 font-mono text-xs leading-relaxed md:min-h-36 md:text-xs"
         />
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-xs">Laci contoh ini berisi satu produk: {PRODUK_CONTOH.nama}.</p>
@@ -167,7 +187,7 @@ function DemoCek() {
         </div>
       </form>
 
-      <div aria-live="polite" className="flex flex-col gap-4">
+      <div aria-live="polite" className="flex min-w-0 flex-col gap-4">
         {hasil && "error" in hasil && <p className="text-sm text-status-invalid">{hasil.error}</p>}
         {daftar.length > 0 && (
           <>
