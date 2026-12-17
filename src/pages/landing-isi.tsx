@@ -666,8 +666,9 @@ export function Footer() {
           </nav>
           <div className="flex flex-col gap-1">
             <h2 className={labelFooter}>Kontak</h2>
-            {/* TODO email kontak: ganti placeholder dengan alamat asli (mailto:), juga di /privasi. */}
-            <span className="inline-flex min-h-11 items-center">[EMAIL KONTAK]</span>
+            <a href="mailto:dimasbp1726@gmail.com" className={linkFooter}>
+              dimasbp1726@gmail.com
+            </a>
           </div>
         </div>
       </div>

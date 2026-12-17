@@ -44,8 +44,11 @@ function Seksi({ nomor, judul, children }: { nomor: number; judul: string; child
   );
 }
 
-// TODO email kontak: ganti [EMAIL KONTAK] dengan alamat asli (mailto:), juga di footer landing.
-const KONTAK = <span className="font-medium">[EMAIL KONTAK]</span>;
+const KONTAK = (
+  <a href="mailto:dimasbp1726@gmail.com" className={tautan}>
+    dimasbp1726@gmail.com
+  </a>
+);
 
 export function PrivasiPage() {
   return (

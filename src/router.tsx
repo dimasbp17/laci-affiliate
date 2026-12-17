@@ -1,5 +1,5 @@
-import type { ComponentType } from "react";
-import { createBrowserRouter, type RouteObject } from "react-router";
+import { useEffect, type ComponentType } from "react";
+import { createBrowserRouter, Outlet, useLocation, useNavigationType, type RouteObject } from "react-router";
 import { RequireAuth } from "@/components/auth-gate";
 import { Splash } from "@/components/splash";
 import { LandingPage } from "@/pages/landing";
@@ -32,8 +32,22 @@ const devRoutes: RouteObject[] = import.meta.env.DEV
   ? [{ path: "/dev/ui", lazy: page(() => import("@/pages/dev-ui"), (m) => m.DevUiPage) }]
   : [];
 
+/**
+ * Akar: pindah halaman (path baru) mulai dari atas. Bukan ScrollRestoration: itu ikut menangani link #seksi
+ * di landing dan membatalkan scroll-nya. Perubahan hash dan tombol kembali (POP) dibiarkan ke browser.
+ */
+function Root() {
+  const { pathname } = useLocation();
+  const tipe = useNavigationType();
+  useEffect(() => {
+    if (tipe !== "POP") window.scrollTo({ top: 0, behavior: "instant" });
+  }, [pathname, tipe]);
+  return <Outlet />;
+}
+
 export const router = createBrowserRouter([
   {
+    Component: Root,
     errorElement: <RouteErrorPage />,
     HydrateFallback: Splash,
     children: [
