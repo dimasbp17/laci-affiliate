@@ -324,3 +324,4 @@ Untuk halaman di luar app yang memperkenalkan Laci dalam satu layar (masuk, nant
 - [ ] Tidak ada grafik yang mayoritas kosong.
 - [ ] Mode gelap sama rapinya dengan mode terang.
 - [ ] Di 390px tidak ada teks terpotong, overflow horizontal (selain strip yang memang digeser), atau target sentuh < 44px.
+- Toggle/ToggleGroup: pilihan aktif `bg-tint text-tint-foreground`, varian outline ditambah garis `border-primary` + `ring-1 ring-primary`; pilihan tidak aktif `text-muted-foreground`. Jangan bedakan pilihan aktif hanya dengan `bg-muted`.
