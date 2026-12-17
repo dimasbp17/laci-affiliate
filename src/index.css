@@ -177,9 +177,8 @@
   animation-delay: calc(var(--i, 0) * 30ms);
 }
 
-/* Latar hero landing: kertas arsip bergaris kotak 32px dari token --border, memudar ke bawah dan ke tepi.
-   Dipasang di akar landing (bukan pembungkus header + hero, supaya navbar sticky tidak ikut berhenti);
-   setinggi 56rem dari atas, seksi berwarna di bawahnya menutup sisanya. */
+/* Latar hero landing (pengecualian DESIGN §12, diminta pengguna): blob warna lembut dari token tema. Dipasang di akar landing (bukan pembungkus
+   header + hero, supaya navbar sticky tidak ikut berhenti); setinggi 56rem, seksi berwarna di bawahnya menutup sisanya. */
 @utility latar-arsip {
   position: relative;
   isolation: isolate;
@@ -190,12 +189,14 @@
     height: 56rem;
     z-index: -1;
     pointer-events: none;
+    /* Blob: indigo di belakang judul, lavender kiri bawah, indigo tua kanan atas. */
     background-image:
-      linear-gradient(var(--border) 1px, transparent 1px),
-      linear-gradient(90deg, var(--border) 1px, transparent 1px);
-    background-size: 32px 32px;
-    background-position: center top;
-    mask-image: radial-gradient(ellipse 75% 70% at 50% 0%, black 30%, transparent 100%);
+      radial-gradient(30rem 20rem at 50% 38%, color-mix(in oklch, var(--primary) 34%, transparent), transparent 70%),
+      radial-gradient(26rem 22rem at 22% 62%, color-mix(in oklch, var(--heat-2) 55%, transparent), transparent 70%),
+      radial-gradient(24rem 20rem at 80% 22%, color-mix(in oklch, var(--heat-3) 40%, transparent), transparent 70%);
+    filter: blur(48px);
+    /* Di belakang blok teks hero blob diredam ke 35% supaya teks abu tetap AA; penuh di tepi. */
+    mask-image: radial-gradient(ellipse 34rem 18rem at 50% 30rem, rgb(0 0 0 / 0.35) 40%, black 100%);
   }
 }
 

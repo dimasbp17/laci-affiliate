@@ -292,7 +292,7 @@ Untuk halaman di luar app yang memperkenalkan Laci dalam satu layar (masuk, nant
 - Pola "template admin": deretan kartu statistik setara ber-border di bagian paling atas halaman.
 - Semua seksi memakai kartu ber-border yang sama.
 - Grafik batang yang hampir kosong.
-- Gradien dekoratif, glassmorphism, bayangan tebal, maskot/ilustrasi, emoji di UI.
+- Gradien dekoratif, glassmorphism, bayangan tebal, maskot/ilustrasi, emoji di UI. Satu pengecualian: latar hero landing (`latar-arsip` di `index.css`) boleh berisi blob lembut dari token tema (`primary`, `heat-2`, `heat-3`), diredam di belakang teks supaya kontras tetap AA. Jangan dipakai di halaman aplikasi.
 - Font Bricolage Grotesque (terlalu umum di proyek buatan AI), Plus Jakarta Sans, warna oranye/krem (milik Kocek), warna merek platform.
 - Lebih dari satu tombol `primary` per layar. Teks di bawah 11px.
 - Warna/ukuran hardcode di komponen; selalu pakai token dan skala Tailwind.
