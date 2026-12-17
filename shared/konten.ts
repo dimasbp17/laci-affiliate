@@ -33,7 +33,7 @@ export function tipeDariMime(mimeType: string): KontenTipe | null {
  */
 export function tolakUbahStatus(status: KontenStatus, adaPosting: boolean): string | null {
   if (adaPosting && status !== "diposting") return "Konten ini sudah punya catatan posting. Hapus catatan postingnya dulu untuk mengubah status.";
-  if (!adaPosting && status === "diposting") return "Tandai diposting lewat tombol Tandai diposting supaya platform dan tanggalnya tercatat.";
+  if (!adaPosting && status === "diposting") return "Pilih Diposting di status konten supaya akun, platform, dan tanggalnya tercatat.";
   return null;
 }
 

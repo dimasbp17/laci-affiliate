@@ -137,7 +137,7 @@ Semua query tetap WAJIB difilter `user_id`. Hapus konten ikut menghapus file/tag
   2. File: satu grid file, Upload video/foto, Tambah dari Drive, lepas file. Pembedaan file jadi/bahan mentah dihapus dari UI (17 Des 2026): semua file yang diupload dianggap file jadi. Kolom `peran` dan API-nya dibiarkan untuk data lama; file `mentah` lama tampil di daftar yang sama.
   3. Caption & hashtag: template, salin sekali klik.
   4. Link produk: tempel banyak link; tiap link tampil dengan kode toko/produk, tombol salin, dan keterangan "juga dipakai di N video lain" (tautan ke pencarian). Boleh kosong.
-  5. Posting: riwayat (platform, akun, tanggal); tombol **Tandai diposting** → dialog akun + tanggal (default hari ini) + kolom tempel link produk.
+  5. Posting: riwayat (platform, akun, tanggal); tombol **Tambah posting** → dialog "Catat posting": akun + tanggal (default hari ini) + kolom tempel link produk. Dialog yang sama dibuka dari langkah **Diposting** di alur status kartu 1 (Draft → Siap posting → Diposting), jadi status dan posting diatur dari satu tempat.
   6. Hapus konten.
 - **Daftar konten** (`/konten`): pilihan tabel/kartu (default tabel, diingat per browser), cari judul, filter status/tag/platform/akun/tanggal, paginasi server.
 - **Cari link** (`/cari`): tempel satu/banyak link → hasil per link.

@@ -1,9 +1,9 @@
-import { Copy, ExternalLink, FolderOpen, HardDrive, Loader2, Pencil, Send, Trash2, Upload, X } from "lucide-react";
+import { ArrowRight, Check, Copy, ExternalLink, FolderOpen, HardDrive, Loader2, Pencil, Plus, Send, Trash2, Upload, X } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router";
 import { toast } from "sonner";
 import type { HasilTempelLink, KontenDetail, KontenFile } from "@shared/api-types";
-import { PLATFORM_LABEL, PLATFORMS, tolakUbahStatus, type Platform } from "@shared/konten";
+import { PLATFORM_LABEL, PLATFORMS, type Platform } from "@shared/konten";
 import { formatTanggal, toWIBDate } from "@shared/lib/date";
 import { MAX_CEK_LINKS } from "@shared/shopee";
 import { isiTemplate } from "@shared/template";
@@ -18,14 +18,14 @@ import { DaftarUpload, TombolUpload, useTambahDariDrive, useUploadKonten } from 
 import { PageHeader } from "@/components/page-header";
 import { ResponsiveDialog } from "@/components/responsive-dialog";
 import { EmptyState, ErrorState } from "@/components/states";
-import { StatusBadge } from "@/components/status-badge";
+import { STATUS } from "@/components/status-badge";
+import { cn } from "@/lib/utils";
 import { TanggalPicker } from "@/components/tanggal-picker";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { errorMessage } from "@/lib/api";
 import {
   bodyDari,
@@ -47,9 +47,9 @@ export function KontenDetailPage() {
   const id = Number(useParams().id);
   const q = useKonten(id);
   const [ubahOpen, setUbahOpen] = useState(false);
+  // Dialog catat posting dibuka dari langkah "Diposting" di kartu 1 atau "Tambah posting" di kartu 5.
+  const [postingOpen, setPostingOpen] = useState(false);
   const k = q.data;
-  // Satu tombol primary per layar: upload selama belum ada file jadi, sesudahnya Tandai diposting.
-  const utama = k?.file.length ? "posting" : "upload";
 
   return (
     <>
@@ -82,12 +82,13 @@ export function KontenDetailPage() {
       ) : (
         k && (
           <>
-            <KartuKonten konten={k} />
-            <FileSection konten={k} utama={utama === "upload"} />
+            <KartuKonten konten={k} onTandai={() => setPostingOpen(true)} />
+            <FileSection konten={k} utama={k.file.length === 0} />
             <CaptionSection key={k.id} konten={k} />
             <LinkSection konten={k} />
-            <PostingSection konten={k} utama={utama === "posting"} />
+            <PostingSection konten={k} onTambah={() => setPostingOpen(true)} />
             <HapusKonten konten={k} />
+            {postingOpen && <PostingDialog konten={k} onClose={() => setPostingOpen(false)} />}
             <UbahKontenDialog key={k.updatedAt} konten={k} open={ubahOpen} onOpenChange={setUbahOpen} />
           </>
         )
@@ -136,10 +137,75 @@ function JudulSeksi({
 
 /* ---------- 01 Kartu konten ---------- */
 
-function KartuKonten({ konten: k }: { konten: KontenDetail }) {
-  const ubah = useUbahKonten(k.id);
-  const terkunci = tolakUbahStatus("siap", k.posting.length > 0) !== null;
+const ALUR = ["draft", "siap", "diposting"] as const;
 
+/**
+ * Status sebagai garis kemajuan (hanya tampilan) + satu tombol untuk langkah berikutnya: pengguna langsung tahu
+ * posisi konten dan apa yang bisa diklik. "Diposting" tidak diset langsung, tombolnya membuka dialog catat posting.
+ */
+function AlurStatus({ konten: k, onTandai }: { konten: KontenDetail; onTandai: () => void }) {
+  const ubah = useUbahKonten(k.id);
+  const posisi = ALUR.indexOf(k.status);
+  const set = (status: "draft" | "siap") => ubah.mutate(bodyDari(k, { status }), { onError: (err) => toast.error(errorMessage(err)) });
+  // Satu primary per layar: selama belum ada file, primary-nya Upload di kartu 2.
+  const varian = k.file.length > 0 ? "default" : "outline";
+
+  return (
+    <div className="flex flex-col gap-4">
+      <ol className="grid grid-cols-3" aria-label="Alur status konten">
+        {ALUR.map((st, i) => {
+          const lewat = i < posisi || (i === posisi && st === "diposting");
+          const sekarang = i === posisi;
+          const { icon: Icon, label } = STATUS[st];
+          return (
+            <li key={st} aria-current={sekarang ? "step" : undefined} className="relative flex flex-col items-center gap-1.5 text-center">
+              {i > 0 && <span aria-hidden="true" className={cn("absolute top-4 right-[calc(50%+1.375rem)] left-[calc(-50%+1.375rem)] h-0.5 -translate-y-1/2 rounded-full", i <= posisi ? "bg-primary" : "bg-border")} />}
+              <span
+                className={cn(
+                  "relative flex size-8 items-center justify-center rounded-full border-2",
+                  lewat
+                    ? "border-primary bg-primary text-primary-foreground"
+                    : sekarang
+                      ? "border-primary bg-tint text-tint-foreground"
+                      : "border-border bg-card text-muted-foreground",
+                )}
+              >
+                {lewat ? <Check className="size-4" aria-hidden="true" /> : <Icon className="size-4" aria-hidden="true" />}
+              </span>
+              <span className={cn("text-xs", sekarang ? "font-medium text-foreground" : "text-muted-foreground")}>
+                {st === "diposting" && k.posting.length ? `${label} · ${k.posting.length}` : label}
+              </span>
+            </li>
+          );
+        })}
+      </ol>
+      {k.status === "diposting" ? (
+        <p className="text-xs text-muted-foreground">Status mengikuti catatan posting di kartu 5. Hapus semua catatannya untuk mengubah status.</p>
+      ) : (
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+          {k.status === "draft" ? (
+            <Button variant={varian} disabled={ubah.isPending} onClick={() => set("siap")}>
+              {ubah.isPending ? <Loader2 className="animate-spin" aria-hidden="true" /> : <ArrowRight aria-hidden="true" />}
+              Tandai siap posting
+            </Button>
+          ) : (
+            <>
+              <Button variant={varian} onClick={onTandai}>
+                <Send aria-hidden="true" />
+                Tandai diposting
+              </Button>
+              <Button variant="link" className="h-auto px-0 text-muted-foreground" disabled={ubah.isPending} onClick={() => set("draft")}>
+                Kembali ke draft
+              </Button>
+            </>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function KartuKonten({ konten: k, onTandai }: { konten: KontenDetail; onTandai: () => void }) {
   return (
     <section aria-labelledby="kartu-label" className="surface-card flex flex-col gap-5 p-4 md:p-6">
       <JudulSeksi
@@ -154,33 +220,7 @@ function KartuKonten({ konten: k }: { konten: KontenDetail }) {
         <div className="grid gap-5 md:grid-cols-2 md:gap-8">
           <div className="flex flex-col gap-3">
             <p className="text-xs text-muted-foreground">Status</p>
-            {terkunci ? (
-              <div className="flex flex-col gap-1.5">
-                <StatusBadge status="diposting" />
-                <p className="text-xs text-muted-foreground">Mengikuti catatan posting di bawah. Hapus semua catatannya untuk mengubah status.</p>
-              </div>
-            ) : (
-              <ToggleGroup
-                type="single"
-                variant="outline"
-                value={k.status}
-                disabled={ubah.isPending}
-                aria-label="Status konten"
-                onValueChange={(v) =>
-                  v &&
-                  v !== k.status &&
-                  ubah.mutate(bodyDari(k, { status: v as "draft" | "siap" }), { onError: (err) => toast.error(errorMessage(err)) })
-                }
-                className="w-full sm:w-fit"
-              >
-                <ToggleGroupItem value="draft" className="flex-1 px-4">
-                  <StatusBadge status="draft" className="bg-transparent px-0" />
-                </ToggleGroupItem>
-                <ToggleGroupItem value="siap" className="flex-1 px-4">
-                  <StatusBadge status="siap" className="bg-transparent px-0" />
-                </ToggleGroupItem>
-              </ToggleGroup>
-            )}
+            <AlurStatus konten={k} onTandai={onTandai} />
             <div className="flex flex-wrap gap-1.5">
               {k.tag.length ? (
                 k.tag.map((t) => <TagChip key={t} nama={t} link />)
@@ -526,21 +566,22 @@ function LinkSection({ konten: k }: { konten: KontenDetail }) {
 
 /* ---------- 05 Posting ---------- */
 
-function PostingSection({ konten: k, utama }: { konten: KontenDetail; utama: boolean }) {
+function PostingSection({ konten: k, onTambah }: { konten: KontenDetail; onTambah: () => void }) {
   const hapus = useHapusPosting(k.id);
-  const [open, setOpen] = useState(false);
   return (
     <section aria-labelledby="posting-label" className="surface-card flex flex-col gap-5 p-4 md:p-6">
       <JudulSeksi
         nomor={5}
         id="posting-label"
-        deskripsi="Catatan di akun mana dan kapan video ini diposting."
+        deskripsi="Riwayat di akun mana dan kapan video ini diposting."
         action={k.posting.length > 0 && <span className={drawerMetaClass}>{k.posting.length} kali</span>}
       >
         Posting
       </JudulSeksi>
       {k.posting.length === 0 ? (
-        <p className="text-sm text-muted-foreground">Belum pernah diposting. Catat setiap kali konten ini diposting, boleh ke beberapa akun.</p>
+        <p className="text-sm text-muted-foreground">
+          Belum pernah diposting. Pilih Diposting di status kartu 1, atau tambah catatan di sini. Boleh ke beberapa akun.
+        </p>
       ) : (
         <ul className="divide-y rounded-xl border">
           {k.posting.map((p) => (
@@ -564,11 +605,10 @@ function PostingSection({ konten: k, utama }: { konten: KontenDetail; utama: boo
           ))}
         </ul>
       )}
-      <Button variant={utama ? "default" : "outline"} onClick={() => setOpen(true)} className="sm:self-start">
-        <Send aria-hidden="true" />
-        Tandai diposting
+      <Button variant="outline" onClick={onTambah} className="sm:self-start">
+        <Plus aria-hidden="true" />
+        Tambah posting
       </Button>
-      {open && <PostingDialog konten={k} onClose={() => setOpen(false)} />}
     </section>
   );
 }
@@ -607,7 +647,7 @@ function PostingDialog({ konten: k, onClose }: { konten: KontenDetail; onClose: 
     <ResponsiveDialog
       open
       onOpenChange={(o) => !o && onClose()}
-      title="Tandai diposting"
+      title="Catat posting"
       description="Catat di mana dan kapan konten ini diposting."
       footer={
         <>

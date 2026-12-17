@@ -5,7 +5,7 @@ describe("tolakUbahStatus", () => {
   it("tanpa posting: draft/siap boleh, diposting ditolak", () => {
     expect(tolakUbahStatus("draft", false)).toBeNull();
     expect(tolakUbahStatus("siap", false)).toBeNull();
-    expect(tolakUbahStatus("diposting", false)).toMatch(/Tandai diposting/);
+    expect(tolakUbahStatus("diposting", false)).toMatch(/Pilih Diposting/);
   });
   it("sudah ada posting: hanya diposting", () => {
     expect(tolakUbahStatus("diposting", true)).toBeNull();
