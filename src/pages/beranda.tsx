@@ -30,13 +30,13 @@ export function BerandaPage() {
   const q = useDashboard();
   return (
     <>
-      <PageHeader title="Beranda" logoOnly />
-      <div className="flex flex-col gap-1">
-        <h1 className="font-display text-2xl font-semibold tracking-tight md:text-3xl">
+      <PageHeader title="Beranda" />
+      <p className="-mt-2 flex flex-wrap items-baseline gap-x-3 gap-y-1 md:-mt-1">
+        <span className="font-medium">
           Selamat {salam(jamWIB())}, {me.nama.split(" ")[0]}
-        </h1>
-        <p className="font-mono text-xs text-muted-foreground">{hariIniPanjang()}</p>
-      </div>
+        </span>
+        <span className="font-mono text-xs text-muted-foreground">{hariIniPanjang()}</span>
+      </p>
       <PanelCekLink />
       {q.isPending ? (
         <BerandaSkeleton />

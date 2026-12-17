@@ -195,7 +195,7 @@ Logomark SVG buatan sendiri: bentuk laci geometris (persegi membulat dengan satu
 
 Urutan dari atas (mobile & desktop):
 
-1. **Sapaan**: "Selamat siang, {nama depan}" (`font-display text-2xl md:text-3xl`) + tanggal dalam mono kecil. Tanpa judul "Beranda" terpisah di desktop.
+1. **Top bar** sama dengan halaman lain: judul "Beranda". Di bawahnya satu baris sapaan "Selamat siang, {nama depan}" (`font-medium`) + tanggal dalam mono kecil.
 2. **Panel cek link (hero, panel `tint`)**: label laci `01 · CEK LINK`, kalimat "Tempel link Shopee, Laci kasih tahu kalau produknya pernah kamu buat." Input lebar penuh + tombol `primary` "Cek". Menempel banyak link membuka halaman Cek link dengan hasilnya. Ini elemen paling dominan di Beranda.
 3. **Antrian posting** (`02 · ANTRIAN POSTING`): strip horizontal yang bisa digeser berisi thumbnail 9:16 konten berstatus `siap` (lebar ±128px mobile, ±160px desktop), dengan nama produk 1 baris dan nama akun di bawahnya. Kosong → kalimat singkat + tombol "Tambah konten".
 4. **Ringkasan** (`03 · RINGKASAN`), permukaan strip (bukan 3 kartu terpisah): satu baris berisi 3 angka besar (`font-display`) dipisah garis vertikal: Produk · Diposting minggu ini · Diposting bulan ini. Di bawah angka, keterangan kecil dengan perbandingan ("+2 dari minggu lalu"). Di bawahnya **bar proporsi status konten**: satu bar horizontal tersegmentasi (draft/siap/diposting) dengan legenda angka. Ini menggantikan deretan badge + angka.
