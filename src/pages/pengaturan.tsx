@@ -82,7 +82,7 @@ function HapusAkun() {
       </DrawerLabel>
       <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
         <p className="text-sm text-muted-foreground">
-          Semua produk, catatan konten, akun, dan template kamu di Laci dihapus, dan izin Google dicabut. File di Google Drive tetap aman.
+          Semua konten (beserta catatan file, link produk, dan posting), akun, dan template kamu di Laci dihapus, dan izin Google dicabut. File di Google Drive tetap aman.
         </p>
         <Button variant="destructive" onClick={() => setOpen(true)} className="w-full md:w-auto">
           <Trash2 aria-hidden="true" />

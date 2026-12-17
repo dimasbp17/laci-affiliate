@@ -1,5 +1,5 @@
-import { Clapperboard, ClipboardPaste, Film, ImageIcon, Link2, Plus } from "lucide-react";
-import { useState, type ClipboardEvent, type CSSProperties, type FormEvent } from "react";
+import { Clapperboard, Film, ImageIcon, Loader2, Plus } from "lucide-react";
+import { useState, type CSSProperties, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router";
 import { toast } from "sonner";
 import type { Dashboard, KontenRingkas } from "@shared/api-types";
@@ -15,7 +15,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useMe } from "@/lib/auth";
-import { useDashboard } from "@/lib/konten";
+import { errorMessage } from "@/lib/api";
+import { useBuatKonten, useDashboard } from "@/lib/konten";
 import { cn } from "@/lib/utils";
 
 const jamWIB = () => Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Jakarta", hour: "numeric", hourCycle: "h23" }).format(new Date()));
@@ -23,7 +24,7 @@ const salam = (jam: number) => (jam < 4 ? "malam" : jam < 11 ? "pagi" : jam < 15
 const hariIniPanjang = () =>
   new Intl.DateTimeFormat("id-ID", { timeZone: "Asia/Jakarta", weekday: "long", day: "numeric", month: "short", year: "numeric" }).format(new Date());
 
-/** Beranda DESIGN v2 §7: tempat bekerja (cek link, antrian), statistik sebagai pendukung. */
+/** Beranda DESIGN v2 §7: tempat bekerja (buat konten, antrian), statistik sebagai pendukung. */
 export function BerandaPage() {
   const me = useMe();
   const q = useDashboard();
@@ -36,7 +37,7 @@ export function BerandaPage() {
         </span>
         <span className="font-mono text-xs text-muted-foreground">{hariIniPanjang()}</span>
       </p>
-      <PanelCekLink />
+      <PanelBuatKonten />
       {q.isPending ? (
         <BerandaSkeleton />
       ) : q.isError ? (
@@ -45,15 +46,7 @@ export function BerandaPage() {
         <EmptyState
           icon={Clapperboard}
           title="Laci masih kosong"
-          description="Satu konten = satu video. Simpan file, link produk, dan catatan posting-nya di sini."
-          action={
-            <Button asChild variant="outline">
-              <Link to="/konten/baru">
-                <Plus aria-hidden="true" />
-                Buat konten
-              </Link>
-            </Button>
-          }
+          description="Satu konten = satu video. Mulai dengan menulis judulnya di panel atas."
         />
       ) : (
         <>
@@ -69,82 +62,60 @@ export function BerandaPage() {
   );
 }
 
-/** Hero: satu-satunya panel tint di Beranda. Menempel banyak link langsung membuka halaman Cari link. */
-function PanelCekLink() {
+/** Hero: satu-satunya panel tint di Beranda. Judul saja sudah cukup untuk membuat konten; file & link menyusul di detail. */
+function PanelBuatKonten() {
   const navigate = useNavigate();
-  const [teks, setTeks] = useState("");
-  const buka = (t: string) => t.trim() && navigate("/cari", { state: { teks: t } });
-  // Firefox lama dan konteks tidak aman tidak punya readText: tombol Tempel disembunyikan.
-  const bisaBacaClipboard = typeof navigator !== "undefined" && typeof navigator.clipboard?.readText === "function";
+  const buat = useBuatKonten();
+  const [judul, setJudul] = useState("");
 
-  function tempel(e: ClipboardEvent<HTMLInputElement>) {
-    const t = e.clipboardData.getData("text");
-    // Input satu baris membuang baris baru; banyak link → langsung ke Cari link dengan teks utuh.
-    if (/\r?\n/.test(t.trim())) {
-      e.preventDefault();
-      buka(t);
-    }
-  }
-
-  async function tempelDanCek() {
-    try {
-      const t = (await navigator.clipboard.readText()).trim();
-      if (!t) return void toast.error("Clipboard kosong. Salin link Shopee dulu.");
-      setTeks(t);
-      buka(t);
-    } catch {
-      toast.error("Laci tidak diizinkan membaca clipboard. Tempel manual di kolom link.");
-    }
+  function submit(e: FormEvent) {
+    e.preventDefault();
+    if (!judul.trim()) return void toast.error("Isi judul kontennya dulu, mis. Review lampu tidur.");
+    buat.mutate(
+      { judul },
+      {
+        onSuccess: ({ konten }) => navigate(`/konten/${konten.id}`),
+        onError: (err) => toast.error(errorMessage(err)),
+      },
+    );
   }
 
   return (
     <section
-      aria-labelledby="cek-link-label"
+      aria-labelledby="buat-label"
       className="relative overflow-hidden rounded-2xl bg-tint p-4 text-tint-foreground md:grid md:grid-cols-[minmax(0,1fr)_13rem] md:gap-8 md:p-7 lg:grid-cols-[minmax(0,1fr)_15rem]"
     >
       <div className="flex min-w-0 flex-col gap-4 md:gap-5">
-        <DrawerLabel nomor={1} id="cek-link-label">
-          Cari link
+        <DrawerLabel nomor={1} id="buat-label">
+          Buat konten
         </DrawerLabel>
         <p className="max-w-xl font-display text-xl leading-snug font-semibold tracking-tight text-balance md:text-2xl">
-          Tempel link Shopee, Laci kasih tahu video mana saja yang pernah menempel produk itu.
+          Video baru? Simpan di laci dulu, file dan link produknya menyusul.
         </p>
-        <form
-          className="flex flex-col gap-2 rounded-2xl bg-card p-1.5 shadow-sm ring-1 ring-primary/15 sm:flex-row sm:items-center"
-          onSubmit={(e: FormEvent) => {
-            e.preventDefault();
-            buka(teks);
-          }}
-        >
+        <form onSubmit={submit} className="flex flex-col gap-2 rounded-2xl bg-card p-1.5 shadow-sm ring-1 ring-primary/15 sm:flex-row sm:items-center">
           <div className="relative min-w-0 flex-1">
-            <Link2 className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+            <Clapperboard className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
             <Input
-              aria-label="Link Shopee"
-              inputMode="url"
-              placeholder="https://shopee.co.id/…"
-              value={teks}
-              onChange={(e) => setTeks(e.target.value)}
-              onPaste={tempel}
+              aria-label="Judul konten"
+              placeholder="Judul, mis. Review lampu tidur"
+              maxLength={120}
+              value={judul}
+              onChange={(e) => setJudul(e.target.value)}
               className="h-11 border-0 bg-transparent pl-9 text-base shadow-none focus-visible:ring-0 md:h-11 dark:bg-transparent"
             />
           </div>
-          <div className={cn("grid gap-1.5 sm:flex", bisaBacaClipboard ? "grid-cols-2" : "grid-cols-1")}>
-            {bisaBacaClipboard && (
-              <Button type="button" variant="ghost" onClick={tempelDanCek} className="h-11 text-foreground md:h-11">
-                <ClipboardPaste aria-hidden="true" />
-                Tempel & cari
-              </Button>
-            )}
-            <Button type="submit" className="h-11 px-6 md:h-11">
-              Cari
-            </Button>
-          </div>
+          <Button type="submit" disabled={buat.isPending} className="h-11 px-6 md:h-11">
+            {buat.isPending && <Loader2 className="animate-spin" aria-hidden="true" />}
+            {buat.isPending ? "Membuat…" : "Buat"}
+          </Button>
         </form>
         <div className="flex flex-col gap-1 text-xs text-tint-foreground/80 sm:flex-row sm:flex-wrap sm:gap-x-4">
-          <p className="font-mono">
-            <span className="sr-only">Link yang dikenali: </span>shopee.co.id · shp.ee · s.shopee.co.id
-          </p>
-          <p>Banyak link? Tempel sekaligus, satu per baris.</p>
+          <Link to="/konten/baru" className="w-fit rounded underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring">
+            Isi lengkap dengan tag dan file
+          </Link>
+          <Link to="/cari" className="w-fit rounded underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring">
+            Cek produk pernah dipakai di video mana
+          </Link>
         </div>
       </div>
       <LemariLaci />
@@ -152,12 +123,12 @@ function PanelCekLink() {
   );
 }
 
-/** Ilustrasi lemari laci: laci tengah terbuka, tiga kartu indeks (status cek link) naik saat halaman dibuka. Hanya desktop. */
+/** Ilustrasi lemari laci: laci tengah terbuka, tiga kartu indeks (status konten) naik saat halaman dibuka. Hanya desktop. */
 function LemariLaci() {
   const kartu = [
-    { x: 58, rot: -10, soft: "var(--status-baru-soft)", warna: "var(--status-baru)", label: "BARU" },
-    { x: 92, rot: 0, soft: "var(--status-pernah-soft)", warna: "var(--status-pernah)", label: "PERNAH" },
-    { x: 126, rot: 10, soft: "var(--status-invalid-soft)", warna: "var(--status-invalid)", label: "INVALID" },
+    { x: 58, rot: -10, soft: "var(--muted)", warna: "var(--muted-foreground)", label: "DRAFT" },
+    { x: 92, rot: 0, soft: "var(--status-siap-soft)", warna: "var(--status-siap)", label: "SIAP" },
+    { x: 126, rot: 10, soft: "var(--status-baru-soft)", warna: "var(--status-baru)", label: "DIPOSTING" },
   ];
   const garis = { stroke: "currentColor", strokeOpacity: 0.22, strokeWidth: 2 };
   return (
@@ -169,7 +140,7 @@ function LemariLaci() {
         <g key={k.label} className="animate-hero" style={{ "--i": i + 1 } as CSSProperties}>
           <g transform={`rotate(${k.rot} ${k.x + 28} 130)`}>
             <rect x={k.x} y="56" width="56" height="70" rx="6" fill="var(--card)" {...garis} />
-            <rect x={k.x} y="46" width={k.label.length * 5.4 + 10} height="14" rx="4" fill={k.soft} />
+            <rect x={k.x} y="46" width={Math.min(k.label.length * 5.4 + 10, 56)} height="14" rx="4" fill={k.soft} />
             <text x={k.x + 5} y="56.5" fontSize="8" fontWeight="600" fontFamily="var(--font-mono)" fill={k.warna}>
               {k.label}
             </text>

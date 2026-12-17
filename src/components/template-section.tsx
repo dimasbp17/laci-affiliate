@@ -40,7 +40,7 @@ export function TemplateSection() {
         <EmptyState
           icon={FileText}
           title="Belum ada template"
-          description="Simpan caption yang sering kamu pakai, lalu isi otomatis dengan nama produk dan link."
+          description="Simpan caption yang sering kamu pakai, lalu isi otomatis dengan judul, tag, dan link produk."
           action={tombolTambah}
         />
       ) : (
@@ -132,7 +132,7 @@ function TemplateDialog({ template, onClose }: { template: TemplateCaption | nul
           error={errors.isi}
           hint={
             <>
-              Bisa pakai {TEMPLATE_PLACEHOLDERS.map((p) => <code key={p} className="mx-0.5 rounded bg-muted px-1">{p}</code>)}, terisi otomatis dari data produk.
+              Bisa pakai {TEMPLATE_PLACEHOLDERS.map((p) => <code key={p} className="mx-0.5 rounded bg-muted px-1">{p}</code>)}, terisi otomatis dari data konten.
             </>
           }
         >
@@ -140,7 +140,7 @@ function TemplateDialog({ template, onClose }: { template: TemplateCaption | nul
             id="template-isi"
             rows={5}
             maxLength={2200}
-            placeholder="Lagi nyobain {nama_produk}, cuma {harga}! Cek di sini: {link}"
+            placeholder={"Lagi nyobain {judul}! Cek di sini:\n{daftar_link}\n{tag}"}
             value={isi}
             onChange={(e) => setIsi(e.target.value)}
             aria-invalid={!!errors.isi}
