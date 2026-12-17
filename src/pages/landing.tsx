@@ -1,6 +1,6 @@
 import { Film, Link2 } from "lucide-react";
 import { lazy, Suspense, useEffect, useRef, useState, type CSSProperties, type FormEvent } from "react";
-import { Navigate } from "react-router";
+import { Link, Navigate } from "react-router";
 import { IndexCard, KodeProduk } from "@/components/index-card";
 import { KontenThumb } from "@/components/konten-thumb";
 import { Logo } from "@/components/logo";
@@ -10,7 +10,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useAuthStatus } from "@/lib/auth";
 import { cekContoh, PRODUK_CONTOH, TEKS_CONTOH, type HasilDemo } from "@/lib/demo-cek";
 import { cn } from "@/lib/utils";
-import { LOGIN, WADAH } from "@/pages/landing-shared";
+import { WADAH } from "@/pages/landing-shared";
 
 // Seksi di bawah layar pertama dimuat terpisah supaya hero tampil secepatnya.
 const isi = () => import("@/pages/landing-isi");
@@ -54,10 +54,7 @@ export function LandingPage() {
           ))}
         </nav>
         <Button asChild variant="outline">
-          <a href={LOGIN}>
-            <span className="md:hidden">Masuk</span>
-            <span className="hidden md:inline">Masuk dengan Google</span>
-          </a>
+          <Link to="/masuk">Masuk</Link>
         </Button>
         </div>
       </header>
@@ -74,7 +71,7 @@ export function LandingPage() {
             </p>
             <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
               <Button asChild className="h-12 px-6 text-base md:h-12 md:px-6">
-                <a href={LOGIN}>Masuk dengan Google</a>
+                <Link to="/masuk">Masuk</Link>
               </Button>
               <Button asChild variant="link" className="h-12 text-base md:h-12">
                 <a href="#cara-kerja">Lihat cara kerja</a>
