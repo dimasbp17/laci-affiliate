@@ -200,6 +200,27 @@
   }
 }
 
+/* Latar blob landing versi panel (kiri /masuk): warna & kekuatan sama dengan latar-arsip, posisi relatif ke panel.
+   Diredam ke 35% di kolom teks (kiri) supaya kontras teks sama dengan hero landing; penuh di tepi kanan. */
+@utility latar-arsip-panel {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background-image:
+      radial-gradient(48% 34% at 50% 46%, color-mix(in oklch, var(--primary) 34%, transparent), transparent 70%),
+      radial-gradient(42% 32% at 22% 78%, color-mix(in oklch, var(--heat-2) 55%, transparent), transparent 70%),
+      radial-gradient(40% 30% at 82% 18%, color-mix(in oklch, var(--heat-3) 40%, transparent), transparent 70%);
+    filter: blur(48px);
+    mask-image: linear-gradient(to right, rgb(0 0 0 / 0.35) 70%, black);
+  }
+}
+
 /* Hero landing: tiap baris naik 16px + memudar saat halaman dibuka/di-refresh, jeda 90ms lewat --i. */
 @keyframes hero-masuk {
   from {

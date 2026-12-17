@@ -1,7 +1,9 @@
 import { Check, CircleAlert } from "lucide-react";
+import type { CSSProperties } from "react";
 import { Link, Navigate, useSearchParams } from "react-router";
 import { DrawerLabel } from "@/components/drawer-label";
 import { IndexTab } from "@/components/index-card";
+import { LemariLaci } from "@/components/lemari-laci";
 import { Logo } from "@/components/logo";
 import { STATUS } from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
@@ -29,10 +31,12 @@ const IZIN = [
 ];
 
 const label = "font-mono text-[11px] tracking-[0.12em] uppercase";
+/** Urutan muncul baris kiri, sama dengan hero landing (animate-hero, jeda 90ms). */
+const urutan = (i: number) => ({ "--i": i }) as CSSProperties;
 const tautan = "rounded text-primary underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring";
 
 /**
- * Halaman masuk: pola "panel tint + lembar yang ditarik keluar" (DESIGN §8).
+ * Halaman masuk: kanvas berlatar blob seperti hero landing + lembar yang ditarik keluar (DESIGN §8).
  * Tidak menunggu status login; yang sudah login dialihkan ke beranda.
  */
 export function MasukPage() {
@@ -43,13 +47,10 @@ export function MasukPage() {
   if (status.data?.user) return <Navigate to="/beranda" replace />;
 
   return (
-    <div className="min-h-dvh bg-tint text-foreground md:grid md:h-dvh md:grid-cols-[minmax(0,6fr)_minmax(0,5fr)] md:bg-background">
+    <div className="min-h-dvh bg-background text-foreground md:grid md:h-dvh md:grid-cols-[minmax(0,6fr)_minmax(0,5fr)]">
       <title>Masuk · Laci</title>
 
-      <aside
-        aria-label="Tentang Laci"
-        className="flex flex-col bg-tint px-6 pt-safe pb-12 text-tint-foreground md:relative md:justify-center md:rounded-r-3xl md:px-12 md:py-10 lg:px-16"
-      >
+      <aside aria-label="Tentang Laci" className="latar-arsip-panel flex flex-col px-6 pt-safe pb-12 md:justify-center md:px-12 md:py-10 lg:px-16">
         <Link
           to="/"
           aria-label="Laci, ke halaman awal"
@@ -59,29 +60,40 @@ export function MasukPage() {
         </Link>
 
         <div className="mt-8 flex max-w-xl flex-col gap-3 md:mt-0 md:gap-4">
-          <p className={cn(label, "text-muted-foreground")}>Laci · arsip konten affiliate</p>
-          <p className="max-w-[16ch] font-display text-3xl leading-[1.05] font-semibold tracking-tight md:text-4xl xl:text-5xl">
-            Satu video, satu laci.
+          <p className={cn(label, "animate-hero text-muted-foreground")} style={urutan(0)}>
+            Arsip konten affiliate Shopee
+          </p>
+          <p className="font-display text-3xl leading-[1.05] font-semibold tracking-tight text-balance md:text-4xl xl:text-5xl">
+            <span className="animate-hero inline-block" style={urutan(1)}>
+              Semua video affiliate kamu,
+            </span>{" "}
+            <span className="animate-hero inline-block text-primary" style={urutan(2)}>
+              rapi di satu laci.
+            </span>
           </p>
         </div>
 
-        <ol className="mt-10 hidden max-w-md flex-col gap-5 md:flex">
-          {KEUNGGULAN.map(([judul, isi], i) => (
-            <li key={judul} className="flex flex-col gap-1.5">
-              {/* Gaya DrawerLabel; bukan h2 karena ini poin, bukan judul seksi. */}
-              <div className="flex items-center gap-3">
-                <span className={cn(label, "shrink-0 text-muted-foreground")}>
-                  <span className="tabular-nums">{String(i + 1).padStart(2, "0")}</span> · {judul}
-                </span>
-                <span className="h-px flex-1 bg-border" aria-hidden="true" />
-              </div>
-              <p className="text-sm leading-relaxed">{isi}</p>
-            </li>
-          ))}
-        </ol>
+        {/* Gambar di samping poin, bukan di atas judul: panel kiri tidak bisa discroll, jadi tingginya tidak boleh bertambah. */}
+        <div className="mt-10 hidden items-center gap-8 md:flex">
+          <ol className="flex max-w-md min-w-0 flex-1 flex-col gap-5">
+            {KEUNGGULAN.map(([judul, isi], i) => (
+              <li key={judul} className="animate-hero flex flex-col gap-1.5" style={urutan(i + 3)}>
+                {/* Gaya DrawerLabel; bukan h2 karena ini poin, bukan judul seksi. */}
+                <div className="flex items-center gap-3">
+                  <span className={cn(label, "shrink-0 text-muted-foreground")}>
+                    <span className="tabular-nums">{String(i + 1).padStart(2, "0")}</span> · {judul}
+                  </span>
+                  <span className="h-px flex-1 bg-border" aria-hidden="true" />
+                </div>
+                <p className="text-sm leading-relaxed text-muted-foreground">{isi}</p>
+              </li>
+            ))}
+          </ol>
+          <LemariLaci className="mx-auto hidden w-44 shrink-0 xl:block 2xl:w-56" />
+        </div>
       </aside>
 
-      <main className="relative z-10 -mt-6 flex min-h-[58dvh] justify-center rounded-t-3xl bg-card px-6 pt-8 pb-safe animate-tarik md:mt-0 md:min-h-0 md:animate-none md:items-center md:overflow-y-auto md:rounded-none md:bg-background md:px-10 md:py-8">
+      <main className="relative z-10 -mt-6 flex min-h-[58dvh] justify-center rounded-t-3xl bg-card px-6 pt-8 pb-safe animate-tarik md:mt-0 md:min-h-0 md:animate-none md:items-center md:overflow-y-auto md:rounded-none md:rounded-l-3xl md:px-10 md:py-8 md:shadow-[0_1px_2px_oklch(0_0_0/0.04)] md:dark:border-l">
         <div className="m-auto flex w-full max-w-[380px] flex-col gap-5 pb-8 md:pb-0">
           <div className="flex flex-col gap-3">
             <DrawerLabel nomor={1}>Masuk</DrawerLabel>
