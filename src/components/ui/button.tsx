@@ -55,6 +55,9 @@ function Button({
 
   return (
     <Comp
+      // Laci: bawaan "button", bukan "submit". Tombol di dalam form (mis. Pilih video/foto) tidak boleh ikut menyimpan form;
+      // tombol simpan selalu menulis type="submit" sendiri.
+      type={asChild ? undefined : "button"}
       data-slot="button"
       data-variant={variant}
       data-size={size}
