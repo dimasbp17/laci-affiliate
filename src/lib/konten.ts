@@ -77,6 +77,16 @@ function useMutasiKonten<V, R>(fn: (v: V) => Promise<R>) {
 export const useBuatKonten = () =>
   useMutasiKonten((body: KontenCreateInput) => api<{ konten: KontenDetail }>("/api/konten", { method: "POST", body }));
 
+/** Body PUT lengkap dari data detail + bagian yang diubah (PUT mengganti semua kolom yang bisa diubah). */
+export const bodyDari = (k: KontenDetail, patch: Partial<KontenUpdateInput>): KontenUpdateInput => ({
+  judul: k.judul,
+  status: k.status,
+  caption: k.caption,
+  hashtag: k.hashtag,
+  tag: k.tag,
+  ...patch,
+});
+
 export const useUbahKonten = (id: number) =>
   useMutasiKonten((body: KontenUpdateInput) => api<{ konten: KontenDetail }>(`/api/konten/${id}`, { method: "PUT", body }));
 

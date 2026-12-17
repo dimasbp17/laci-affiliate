@@ -176,13 +176,13 @@ Komponen `DrawerLabel`: `01 · NAMA SEKSI` + garis tipis yang mengisi sisa lebar
 ## 6. Layout & navigasi
 
 ### Mobile (< 768px)
-- **Navigasi bawah** 5 item: Beranda, Konten, Buat konten, Cari link, Pengaturan. Item tengah "Buat konten" ditonjolkan: tombol bulat `bg-primary` sedikit terangkat dari bar. Label 11px.
+- **Navigasi bawah** 4 item sejajar: Beranda, Konten, Cari link, Pengaturan. Label 11px. "Buat konten" bukan menu: tombolnya ada di panel Beranda dan di top bar halaman Konten.
 - Header: judul halaman `font-display`. Halaman detail punya tombol kembali.
 - Aksi utama di zona jempol. Dialog & menu sebagai Drawer (bottom sheet).
 
 ### Desktop (≥ 768px)
-- **Sidebar kiri** (lebar 248px, `bg-background`, tanpa border kanan tebal; cukup beda permukaan dengan konten). Isi: logo Laci, navigasi (Beranda, Konten, Buat konten, Cari link, Pengaturan; Buat konten item biasa, bukan tombol primary), profil di bawah.
-- Navigasi aktif: latar `tint`, teks `tint-foreground`, ikon terisi warna primary. Detail konten mengaktifkan "Konten"; `/konten/baru` hanya mengaktifkan "Buat konten".
+- **Sidebar kiri** (lebar 248px, `bg-background`, tanpa border kanan tebal; cukup beda permukaan dengan konten). Isi: logo Laci, navigasi (Beranda, Konten, Cari link, Pengaturan), profil di bawah.
+- Navigasi aktif: latar `tint`, teks `tint-foreground`, ikon terisi warna primary. Semua halaman `/konten/*` (daftar, buat, detail) mengaktifkan "Konten".
 - Area konten `bg-background`, berisi kartu putih.
 - Dialog di tengah. Daftar konten boleh menjadi tabel padat.
 
@@ -217,8 +217,9 @@ Desktop: baris 2 (hero) lebar penuh; baris 4 dan 5 bisa berdampingan (`grid-cols
 - `bg-status-*-soft text-status-*`, `rounded-full px-2.5 py-0.5 text-xs font-medium`, ikon 14px di depan (lihat tabel status).
 
 ### Daftar konten (tabel & kartu)
-- **Tabel** (default): satu baris = satu tautan (link judul diregangkan menutupi baris). Kolom: thumbnail 44px + judul + tag, status, jumlah link, posting terakhir. Di HP status pindah ke bawah judul, kolom lain disembunyikan.
+- **Tabel** (default): kolom: thumbnail 44px + judul + tag, status, jumlah link, posting terakhir. Di HP status pindah ke bawah judul, kolom lain disembunyikan.
 - **Kartu**: thumbnail 9:16 tanpa bingkai dengan `StatusBadge` di pojok kiri atas, judul 2 baris, keterangan posting terakhir. Grid 2 kolom mobile, 4–5 desktop.
+- **Aksi per konten** (`KontenAksi`): baris tabel dan kartu di halaman Konten tidak bisa diklik; detail dibuka lewat tombol ikon ghost detail (`Eye`), di sampingnya tombol ikon hapus (`Trash2`, dialog konfirmasi destructive). 40px di HP, 36px di desktop, `aria-label` menyebut judulnya. Di tabel: kolom terakhir (`sr-only` "Aksi"). Di kartu: baris tombol di bawah judul. Kartu di Beranda tetap berupa tautan utuh tanpa aksi.
 - Thumbnail konten = file jadi pertama, atau file pertama kalau belum ada yang jadi; tanpa file → kotak `muted` dengan ikon `Clapperboard`.
 
 ### Grid file
@@ -234,7 +235,7 @@ Desktop: baris 2 (hero) lebar penuh; baris 4 dan 5 bisa berdampingan (`grid-cols
 - Panel input: `tint` + `01 · TEMPEL LINK` + kalimat display sebagai label. Dibuka dari Beranda, tautan "Juga dipakai di N video lain" di detail konten, atau `?teks=` langsung menjalankan pencarian.
 
 ### Halaman lain
-- **Konten:** `01 · LACI KONTEN` dengan jumlah di kanan (`drawerMetaClass`), baris cari + tombol tampilan tabel/kartu, filter status/tag/platform/akun/tanggal posting (di HP dilipat di balik tombol "Filter (n)"), paginasi server.
+- **Konten:** tombol primary "Buat konten" di top bar (disembunyikan saat laci kosong, karena keadaan kosong sudah membawa tombol yang sama). `01 · LACI KONTEN` dengan jumlah di kanan (`drawerMetaClass`), baris cari + tombol tampilan tabel/kartu, filter status/tag/platform/akun/tanggal posting (di HP dilipat di balik tombol "Filter (n)"), paginasi server.
 - **Buat konten:** `01 · KONTEN` (judul, tag) dan `02 · FILE (OPSIONAL)` (pilih peran + pilih file), tombol primary "Simpan konten" / "Simpan & upload N file" menempel di bawah pada HP. Setelah simpan, pindah ke detail dan upload berjalan di sana.
 - **Detail konten:** judul top bar boleh dua baris (`line-clamp-2`), tombol pensil untuk ubah judul & tag. `01 · KARTU KONTEN` (kartu indeks: status draft/siap sebagai toggle, terkunci saat sudah ada posting; tag; angka file jadi/bahan mentah/link), `02 · FILE` (pilih "Simpan sebagai", Upload video/foto + outline Tambah dari Drive, grid file per peran; klik file → dialog pratinjau, pindah peran, lepas dengan Urungkan), `03 · CAPTION` (template, caption, hashtag, salin), `04 · LINK PRODUK` (daftar `surface-card divide-y`: link, kode mono, "Juga dipakai di N video lain", salin, hapus; textarea tempel di bawah), `05 · POSTING` (riwayat akun · platform · tanggal, tombol "Tandai diposting" → dialog akun, tanggal, tempel link opsional), `06 · KELUARKAN DARI LACI`.
 - **Satu primary di detail:** "Upload video/foto" selama belum ada file jadi; sesudahnya "Tandai diposting".
@@ -253,11 +254,11 @@ Desktop: baris 2 (hero) lebar penuh; baris 4 dan 5 bisa berdampingan (`grid-cols
 - Toast Sonner: atas-tengah di mobile, bawah-kanan di desktop.
 - Hapus: dialog konfirmasi `destructive`, sebutkan bahwa file di Google Drive tidak ikut terhapus.
 
-### Panel tint + lembar yang ditarik keluar
-Untuk halaman di luar app yang memperkenalkan Laci dalam satu layar (masuk, nanti onboarding). Contoh: `src/pages/masuk.tsx`.
-- Desktop: dua kolom (`6fr / 5fr`), tinggi pas satu layar (`h-dvh`, tanpa scroll halaman). Kiri = panel `bg-tint text-tint-foreground`, `rounded-r-3xl`, isi di tengah vertikal: logo di pojok kiri atas, label mono `Laci · …` (`muted-foreground`), kalimat display maksimal 2 baris (`text-4xl xl:text-5xl`), lalu poin bernomor bergaya `DrawerLabel` (`01 · JUDUL` + garis `border`). Poin bukan `h2`. Tanpa dekorasi lain.
-- Kanan: `bg-background`, isi di tengah vertikal, lebar maksimal 380px, diawali `DrawerLabel`.
-- Mobile: panel tint jadi header pendek (logo, label, judul `text-3xl`). Isi halaman berada di lembar `bg-card rounded-t-3xl -mt-6` yang menimpa header, masuk dengan `animate-tarik`. Aksi utama wajib terlihat tanpa scroll di 390×740; poin keunggulan pindah ke bawah aksi sebagai daftar ringkas bernomor.
+### Kanvas landing + lembar yang ditarik keluar
+Untuk halaman di luar app yang memperkenalkan Laci dalam satu layar (masuk, nanti onboarding). Contoh: `src/pages/masuk.tsx`. Bahasanya sama dengan hero landing supaya pindah dari landing ke masuk terasa satu alur.
+- Desktop: dua kolom (`6fr / 5fr`), tinggi pas satu layar (`h-dvh`, tanpa scroll halaman). Kiri = kanvas `bg-background` dengan latar blob `latar-arsip-panel` (warna & kekuatan sama dengan `latar-arsip`, diredam 35% di kolom teks). Isi di tengah vertikal: logo di pojok kiri atas, label mono "Arsip konten affiliate Shopee" (`muted-foreground`), judul display dua bagian seperti hero landing (baris kedua `text-primary`, `text-4xl xl:text-5xl`), lalu poin bernomor bergaya `DrawerLabel` (`01 · JUDUL` + garis `border`, isi `muted-foreground`). Di kanan poin (mulai `xl`) ada ilustrasi lemari laci (`LemariLaci`, sama dengan Beranda); diletakkan di samping, bukan di atas, supaya tinggi panel tidak bertambah. Poin bukan `h2`. Semua baris kiri masuk dengan `animate-hero` bertahap.
+- Kanan = lembar `bg-card rounded-l-3xl` (border kiri di mode gelap), isi di tengah vertikal, lebar maksimal 380px, diawali `DrawerLabel`.
+- Mobile: kanvas blob jadi header pendek (logo, label, judul `text-3xl`). Isi halaman berada di lembar `bg-card rounded-t-3xl -mt-6` yang menimpa header, masuk dengan `animate-tarik`. Aksi utama wajib terlihat tanpa scroll di 390×740; poin keunggulan pindah ke bawah aksi sebagai daftar ringkas bernomor.
 - Jangan pakai `ink` untuk panel sebesar ini: terlalu gelap dan tidak senada dengan app (umpan balik pengguna).
 
 ### Grafik
@@ -298,7 +299,7 @@ Untuk halaman di luar app yang memperkenalkan Laci dalam satu layar (masuk, nant
 - Pola "template admin": deretan kartu statistik setara ber-border di bagian paling atas halaman.
 - Semua seksi memakai kartu ber-border yang sama.
 - Grafik batang yang hampir kosong.
-- Gradien dekoratif, glassmorphism, bayangan tebal, maskot/ilustrasi, emoji di UI. Satu pengecualian: latar hero landing (`latar-arsip` di `index.css`) boleh berisi blob lembut dari token tema (`primary`, `heat-2`, `heat-3`), diredam di belakang teks supaya kontras tetap AA. Jangan dipakai di halaman aplikasi.
+- Gradien dekoratif, glassmorphism, bayangan tebal, maskot/ilustrasi, emoji di UI. Satu pengecualian: latar hero landing (`latar-arsip` di `index.css`) dan kanvas kiri halaman masuk (`latar-arsip-panel`) boleh berisi blob lembut dari token tema (`primary`, `heat-2`, `heat-3`), diredam di belakang teks supaya kontras tetap AA. Jangan dipakai di halaman aplikasi.
 - Font Bricolage Grotesque (terlalu umum di proyek buatan AI), Plus Jakarta Sans, warna oranye/krem (milik Kocek), warna merek platform.
 - Lebih dari satu tombol `primary` per layar. Teks di bawah 11px.
 - Warna/ukuran hardcode di komponen; selalu pakai token dan skala Tailwind.

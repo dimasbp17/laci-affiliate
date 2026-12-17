@@ -5,22 +5,20 @@ import { toast } from "sonner";
 import type { HasilTempelLink, KontenDetail, KontenFile } from "@shared/api-types";
 import { PLATFORM_LABEL, PLATFORMS, tolakUbahStatus, type FilePeran, type Platform } from "@shared/konten";
 import { formatTanggal, toWIBDate } from "@shared/lib/date";
-import type { KontenUpdateInput } from "@shared/schemas";
 import { MAX_CEK_LINKS } from "@shared/shopee";
-import { pecahTag } from "@shared/tag";
 import { isiTemplate } from "@shared/template";
 import { DrawerLabel, drawerMetaClass } from "@/components/drawer-label";
 import { FileDialog } from "@/components/file-dialog";
 import { FileTile } from "@/components/file-tile";
 import { Field } from "@/components/form-field";
 import { IndexCard, KodeProduk } from "@/components/index-card";
+import { HapusKontenDialog, UbahKontenDialog } from "@/components/konten-aksi";
 import { TagChip } from "@/components/konten-daftar";
 import { DaftarUpload, TombolUpload, useTambahDariDrive, useUploadKonten } from "@/components/konten-upload";
 import { PageHeader } from "@/components/page-header";
 import { ResponsiveDialog } from "@/components/responsive-dialog";
 import { EmptyState, ErrorState } from "@/components/states";
 import { StatusBadge } from "@/components/status-badge";
-import { TagInput } from "@/components/tag-input";
 import { TanggalPicker } from "@/components/tanggal-picker";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -30,9 +28,9 @@ import { Textarea } from "@/components/ui/textarea";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { errorMessage } from "@/lib/api";
 import {
+  bodyDari,
   useAkunList,
   useCatatPosting,
-  useHapusKonten,
   useHapusLink,
   useHapusPosting,
   useKonten,
@@ -42,15 +40,6 @@ import {
 } from "@/lib/konten";
 
 /** Isi lengkap PUT dari data konten, diganti sebagian. */
-const bodyDari = (k: KontenDetail, patch: Partial<KontenUpdateInput>): KontenUpdateInput => ({
-  judul: k.judul,
-  status: k.status,
-  caption: k.caption,
-  hashtag: k.hashtag,
-  tag: k.tag,
-  ...patch,
-});
-
 /** File yang dipilih di halaman Buat konten, diteruskan lewat state navigasi. */
 export type StateFileBaru = { files: File[]; peran: FilePeran };
 
@@ -652,18 +641,7 @@ function PostingDialog({ konten: k, onClose }: { konten: KontenDetail; onClose: 
 
 function HapusKonten({ konten: k }: { konten: KontenDetail }) {
   const [open, setOpen] = useState(false);
-  const hapus = useHapusKonten(k.id);
   const navigate = useNavigate();
-
-  function konfirmasi() {
-    hapus.mutate(undefined, {
-      onSuccess: () => {
-        toast.success("Konten dihapus");
-        navigate("/konten", { replace: true });
-      },
-      onError: (err) => toast.error(errorMessage(err)),
-    });
-  }
 
   return (
     <section aria-labelledby="hapus-label" className="flex flex-col gap-4">
@@ -677,71 +655,9 @@ function HapusKonten({ konten: k }: { konten: KontenDetail }) {
           Hapus konten
         </Button>
       </div>
-      <ResponsiveDialog
-        open={open}
-        onOpenChange={setOpen}
-        title="Hapus konten ini?"
-        description={`"${k.judul}" beserta catatan file, link, dan posting-nya di Laci akan dihapus. File di Google Drive tidak ikut terhapus.`}
-        footer={
-          <>
-            <Button variant="destructive" disabled={hapus.isPending} onClick={konfirmasi}>
-              {hapus.isPending && <Loader2 className="animate-spin" aria-hidden="true" />}
-              {hapus.isPending ? "Menghapus…" : "Hapus konten"}
-            </Button>
-            <Button variant="outline" onClick={() => setOpen(false)}>
-              Batal
-            </Button>
-          </>
-        }
-      />
+      <HapusKontenDialog konten={k} open={open} onOpenChange={setOpen} onDihapus={() => navigate("/konten", { replace: true })} />
     </section>
   );
 }
 
 /* ---------- Ubah judul & tag ---------- */
-
-function UbahKontenDialog({ konten: k, open, onOpenChange }: { konten: KontenDetail; open: boolean; onOpenChange: (open: boolean) => void }) {
-  const ubah = useUbahKonten(k.id);
-  const [judul, setJudul] = useState(k.judul);
-  const [tag, setTag] = useState(k.tag.join(", "));
-
-  function submit(e: FormEvent) {
-    e.preventDefault();
-    ubah.mutate(bodyDari(k, { judul, tag: pecahTag(tag) }), {
-      onSuccess: () => {
-        toast.success("Konten disimpan");
-        onOpenChange(false);
-      },
-      onError: (err) => toast.error(errorMessage(err)),
-    });
-  }
-
-  return (
-    <ResponsiveDialog
-      open={open}
-      onOpenChange={onOpenChange}
-      title="Ubah judul dan tag"
-      description="Folder di Google Drive tidak ikut berganti nama."
-      footer={
-        <>
-          <Button type="submit" form="ubah-konten" disabled={ubah.isPending}>
-            {ubah.isPending && <Loader2 className="animate-spin" aria-hidden="true" />}
-            {ubah.isPending ? "Menyimpan…" : "Simpan perubahan"}
-          </Button>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
-            Batal
-          </Button>
-        </>
-      }
-    >
-      <form id="ubah-konten" onSubmit={submit} className="flex flex-col gap-4 py-1">
-        <Field label="Judul" htmlFor="ubah-judul">
-          <Input id="ubah-judul" required maxLength={120} value={judul} onChange={(e) => setJudul(e.target.value)} />
-        </Field>
-        <Field label="Tag" htmlFor="ubah-tag">
-          <TagInput id="ubah-tag" value={tag} onChange={setTag} />
-        </Field>
-      </form>
-    </ResponsiveDialog>
-  );
-}

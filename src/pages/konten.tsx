@@ -1,5 +1,5 @@
 import { ArrowLeft, ArrowRight, Clapperboard, LayoutGrid, Plus, Rows3, Search, SearchX, SlidersHorizontal, X } from "lucide-react";
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type ComponentProps, type CSSProperties } from "react";
 import { Link, useSearchParams } from "react-router";
 import type { KontenHalaman } from "@shared/api-types";
 import { KONTEN_STATUS, PLATFORM_LABEL, PLATFORMS } from "@shared/konten";
@@ -25,7 +25,20 @@ export function KontenPage() {
   const q = useKontenList(raw);
   return (
     <>
-      <PageHeader title="Konten" />
+      {/* Saat laci masih kosong, tombol buat ada di keadaan kosong (satu primary per layar). */}
+      <PageHeader
+        title="Konten"
+        action={
+          q.data && q.data.totalSemua > 0 ? (
+            <Button asChild>
+              <Link to="/konten/baru">
+                <Plus aria-hidden="true" />
+                Buat konten
+              </Link>
+            </Button>
+          ) : undefined
+        }
+      />
       {q.isPending ? (
         <div className="surface-card flex flex-col divide-y" aria-label="Memuat konten">
           {[0, 1, 2, 3].map((i) => (
@@ -104,6 +117,16 @@ function DaftarKonten({ data, query, memuat }: { data: KontenHalaman; query: Kon
       { replace: true },
     );
 
+  /** Kosongkan semua filter; kotak cari dan pilihan tampilan tetap. */
+  const resetFilter = () =>
+    setParams(
+      (p) => {
+        for (const k of ["tag", "status", "platform", "akun", "dari", "sampai", "halaman"]) p.delete(k);
+        return p;
+      },
+      { replace: true },
+    );
+
   // Kotak cari: URL (dan request) baru diperbarui setelah berhenti mengetik 300 ms.
   const [ketik, setKetik] = useState(cari);
   useEffect(() => {
@@ -175,7 +198,13 @@ function DaftarKonten({ data, query, memuat }: { data: KontenHalaman; query: Kon
           </ToggleGroup>
         </div>
         <div id="filter-konten" className={cn("grid grid-cols-2 gap-2 md:grid md:grid-cols-3 lg:grid-cols-6", !filterTerbuka && "hidden")}>
-          <Select value={status} onValueChange={(v) => set("status", v)}>
+          <FilterSelect
+            label="Filter status"
+            aktif={status !== SEMUA}
+            onReset={() => set("status", "")}
+            value={status}
+            onValueChange={(v) => set("status", v)}
+          >
             <SelectTrigger aria-label="Filter status" className="w-full">
               <SelectValue />
             </SelectTrigger>
@@ -187,8 +216,14 @@ function DaftarKonten({ data, query, memuat }: { data: KontenHalaman; query: Kon
                 </SelectItem>
               ))}
             </SelectContent>
-          </Select>
-          <Select value={tag || SEMUA} onValueChange={(v) => set("tag", v)}>
+          </FilterSelect>
+          <FilterSelect
+            label="Filter tag"
+            aktif={Boolean(tag)}
+            onReset={() => set("tag", "")}
+            value={tag || SEMUA}
+            onValueChange={(v) => set("tag", v)}
+          >
             <SelectTrigger aria-label="Filter tag" className="w-full">
               <SelectValue />
             </SelectTrigger>
@@ -202,8 +237,14 @@ function DaftarKonten({ data, query, memuat }: { data: KontenHalaman; query: Kon
                 </SelectItem>
               ))}
             </SelectContent>
-          </Select>
-          <Select value={platform} onValueChange={(v) => set("platform", v)}>
+          </FilterSelect>
+          <FilterSelect
+            label="Filter platform posting"
+            aktif={platform !== SEMUA}
+            onReset={() => set("platform", "")}
+            value={platform}
+            onValueChange={(v) => set("platform", v)}
+          >
             <SelectTrigger aria-label="Filter platform posting" className="w-full">
               <SelectValue />
             </SelectTrigger>
@@ -215,8 +256,14 @@ function DaftarKonten({ data, query, memuat }: { data: KontenHalaman; query: Kon
                 </SelectItem>
               ))}
             </SelectContent>
-          </Select>
-          <Select value={akun ? String(akun) : SEMUA} onValueChange={(v) => set("akun", v)}>
+          </FilterSelect>
+          <FilterSelect
+            label="Filter akun posting"
+            aktif={Boolean(akun)}
+            onReset={() => set("akun", "")}
+            value={akun ? String(akun) : SEMUA}
+            onValueChange={(v) => set("akun", v)}
+          >
             <SelectTrigger aria-label="Filter akun posting" className="w-full">
               <SelectValue />
             </SelectTrigger>
@@ -228,9 +275,15 @@ function DaftarKonten({ data, query, memuat }: { data: KontenHalaman; query: Kon
                 </SelectItem>
               ))}
             </SelectContent>
-          </Select>
+          </FilterSelect>
           <TanggalFilter id="filter-dari" label="Diposting dari" value={dari} onChange={(v) => set("dari", v)} />
           <TanggalFilter id="filter-sampai" label="Sampai" value={sampai} onChange={(v) => set("sampai", v)} />
+          {jumlahFilter > 0 && (
+            <Button variant="ghost" onClick={resetFilter} className="col-span-2 justify-self-start md:col-span-3 lg:col-span-6">
+              <X aria-hidden="true" />
+              Reset filter ({jumlahFilter})
+            </Button>
+          )}
         </div>
       </div>
       {data.total === 0 ? (
@@ -259,7 +312,7 @@ function DaftarKonten({ data, query, memuat }: { data: KontenHalaman; query: Kon
               <ul className="grid grid-cols-2 gap-x-3 gap-y-6 md:grid-cols-4 lg:grid-cols-5">
                 {data.konten.map((k, i) => (
                   <li key={k.id} className="animate-masuk" style={{ "--i": Math.min(i, 9) } as CSSProperties}>
-                    <KontenKartu konten={k} />
+                    <KontenKartu konten={k} aksi />
                   </li>
                 ))}
               </ul>
@@ -287,6 +340,29 @@ function DaftarKonten({ data, query, memuat }: { data: KontenHalaman; query: Kon
 }
 
 /** Tanggal filter dengan label terlihat kecil di atas (pemilih tanggal tidak punya placeholder yang menjelaskan). */
+/**
+ * Select filter dengan tombol X di dalam kotak (menggantikan panah) saat filternya aktif.
+ * X adalah tombol terpisah di atas trigger, bukan di dalamnya: tombol tidak boleh bersarang.
+ */
+function FilterSelect({ label, aktif, onReset, ...props }: ComponentProps<typeof Select> & { label: string; aktif: boolean; onReset: () => void }) {
+  return (
+    <div className="relative min-w-0">
+      <Select {...props} />
+      {aktif && (
+        <Button
+          variant="ghost"
+          size="icon"
+          aria-label={`Kosongkan ${label.toLowerCase()}`}
+          onClick={onReset}
+          className="absolute top-1/2 right-1 size-8 -translate-y-1/2 bg-background hover:bg-muted md:size-7 dark:bg-input/30"
+        >
+          <X aria-hidden="true" />
+        </Button>
+      )}
+    </div>
+  );
+}
+
 function TanggalFilter({ id, label, value, onChange }: { id: string; label: string; value: string; onChange: (v: string) => void }) {
   return (
     <div className="flex min-w-0 gap-1">
