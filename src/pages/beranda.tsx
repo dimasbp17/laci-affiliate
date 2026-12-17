@@ -228,7 +228,7 @@ function KalenderPosting({ d, className }: { d: Dashboard; className?: string })
 
 function ProdukTerbaru() {
   const q = useProdukList();
-  const list = q.data?.slice(0, 4) ?? [];
+  const list = q.data?.produk.slice(0, 4) ?? [];
   if (list.length === 0) return null;
   return (
     <section aria-labelledby="produk-terbaru-label" className="flex flex-col gap-4">

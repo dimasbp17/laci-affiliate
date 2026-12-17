@@ -1,7 +1,8 @@
-import { and, desc, eq, getTableColumns, inArray, sql } from "drizzle-orm";
+import { and, count, desc, eq, getTableColumns, inArray, isNotNull, sql } from "drizzle-orm";
 import { Hono } from "hono";
 import type { HasilCek, ProdukItem } from "@shared/api-types";
 import { tipeDariMime } from "@shared/konten";
+import { PRODUK_PER_HALAMAN, parseProdukQuery } from "@shared/produk-filter";
 import { namaFolderProduk } from "@shared/lib/drive";
 import { cekLinkSchema, kontenTambahSchema, MAX_CEK_LINKS, produkBulkCreateSchema, produkFieldsSchema } from "@shared/schemas";
 import { produkLinkAsli } from "@shared/shopee";
@@ -103,15 +104,43 @@ produkRoutes.post("/cek", async (c) => {
   return c.json({ hasil });
 });
 
+/** Daftar produk per halaman, terbaru dulu. Cari, kategori, dan status konten difilter di database. */
 produkRoutes.get("/", async (c) => {
-  // shortcut: semua produk sekaligus tanpa paginasi; tambah paginasi kalau sudah ratusan produk.
+  const q = parseProdukQuery(c.req.query());
+  const db = c.get("db");
+  const milikUser = eq(produk.userId, c.get("user").id);
+  const syarat = [milikUser];
+  // shortcut: lower() SQLite hanya ASCII, jadi huruf besar non-latin di nama tidak cocok; ganti ke kolom nama_cari kalau perlu.
+  if (q.cari) syarat.push(sql`instr(lower(${produk.nama}), ${q.cari.toLowerCase()}) > 0`);
+  if (q.kategori) syarat.push(eq(produk.kategori, q.kategori));
+  if (q.konten === "tanpa_konten") syarat.push(sql`not exists (select 1 from konten k where k.produk_id = "produk"."id")`);
+  if (q.konten === "belum_diposting") syarat.push(sql`exists (select 1 from konten k where k.produk_id = "produk"."id" and k.status != 'diposting')`);
+  if (q.konten === "sudah_diposting") syarat.push(sql`exists (select 1 from konten k where k.produk_id = "produk"."id" and k.status = 'diposting')`);
+  const where = and(...syarat);
+
+  const [rows, [cocok], [semua]] = await db.batch([
+    db
+      .select(kolomLengkap)
+      .from(produk)
+      .where(where)
+      .orderBy(desc(produk.createdAt), desc(produk.id))
+      .limit(PRODUK_PER_HALAMAN)
+      .offset((q.halaman - 1) * PRODUK_PER_HALAMAN),
+    db.select({ n: count() }).from(produk).where(where),
+    db.select({ n: count() }).from(produk).where(milikUser),
+  ]);
+  return c.json({ produk: rows, total: cocok?.n ?? 0, totalSemua: semua?.n ?? 0, perHalaman: PRODUK_PER_HALAMAN });
+});
+
+/** Kategori yang pernah dipakai, untuk filter dan saran input kategori. */
+produkRoutes.get("/kategori", async (c) => {
   const rows = await c
     .get("db")
-    .select(kolomLengkap)
+    .selectDistinct({ kategori: produk.kategori })
     .from(produk)
-    .where(eq(produk.userId, c.get("user").id))
-    .orderBy(desc(produk.createdAt), desc(produk.id));
-  return c.json({ produk: rows });
+    .where(and(eq(produk.userId, c.get("user").id), isNotNull(produk.kategori)))
+    .orderBy(produk.kategori);
+  return c.json({ kategori: rows.map((r) => r.kategori!) });
 });
 
 /** Simpan satu atau banyak produk. Yang sudah ada (user, shop, item sama) dilewati, tidak ditimpa. */

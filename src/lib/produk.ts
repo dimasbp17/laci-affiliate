@@ -1,6 +1,7 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { HasilCek, Produk, ProdukItem, RingkasanKonten } from "@shared/api-types";
 import { formatTanggalRelatif } from "@shared/lib/date";
+import { parseProdukQuery, type ProdukHalaman, type ProdukQuery } from "@shared/produk-filter";
 import { formatNumber, parseRupiahInput } from "@shared/lib/money";
 import { produkFieldsSchema, type ProdukCreateInput, type ProdukFieldsInput } from "@shared/schemas";
 import { api } from "./api";
@@ -10,18 +11,30 @@ export const produkKeys = {
   detail: (id: number) => ["produk", id] as const,
 };
 
-export function useProdukList() {
+export function useProdukList(f: Partial<ProdukQuery> = {}) {
+  const q = parseProdukQuery(f as Record<string, string | undefined>);
+  const params = new URLSearchParams();
+  if (q.cari) params.set("cari", q.cari);
+  if (q.kategori) params.set("kategori", q.kategori);
+  if (q.konten !== "semua") params.set("konten", q.konten);
+  if (q.halaman > 1) params.set("halaman", String(q.halaman));
   return useQuery({
-    queryKey: produkKeys.all,
-    queryFn: ({ signal }) => api<{ produk: ProdukItem[] }>("/api/produk", { signal }),
-    select: (d) => d.produk,
+    queryKey: [...produkKeys.all, "list", q],
+    queryFn: ({ signal }) => api<ProdukHalaman>(`/api/produk?${params}`, { signal }),
+    // Daftar lama tetap tampil selama halaman/filter berikutnya dimuat, supaya layar tidak berkedip.
+    placeholderData: keepPreviousData,
   });
 }
 
-/** Kategori yang pernah dipakai, untuk saran di input kategori. */
+/** Kategori yang pernah dipakai, untuk filter dan saran di input kategori. */
 export function useKategori(): string[] {
-  const list = useProdukList().data ?? [];
-  return [...new Set(list.flatMap((p) => (p.kategori ? [p.kategori] : [])))].sort();
+  return (
+    useQuery({
+      queryKey: [...produkKeys.all, "kategori"],
+      queryFn: ({ signal }) => api<{ kategori: string[] }>("/api/produk/kategori", { signal }),
+      select: (d) => d.kategori,
+    }).data ?? []
+  );
 }
 
 export function useProduk(id: number) {

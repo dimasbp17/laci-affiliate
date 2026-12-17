@@ -1,3 +1,4 @@
+import { z } from "zod";
 import type { ProdukItem } from "./api-types.ts";
 
 export const FILTER_KONTEN = ["semua", "tanpa_konten", "belum_diposting", "sudah_diposting"] as const;
@@ -9,22 +10,30 @@ export const FILTER_KONTEN_LABEL: Record<FilterKonten, string> = {
   sudah_diposting: "Sudah diposting",
 };
 
-export interface FilterProduk {
-  cari: string;
-  kategori: string;
-  konten: FilterKonten;
+export const PRODUK_PER_HALAMAN = 20;
+
+/**
+ * Query daftar produk (?cari=&kategori=&konten=&halaman=). Dipakai server untuk filter dan klien untuk
+ * membaca URL. Nilai yang tidak valid jatuh ke default, tidak error: URL bisa saja diketik tangan.
+ */
+export const produkQuerySchema = z.object({
+  cari: z.string().trim().max(100).catch(""),
+  kategori: z.string().max(100).catch(""),
+  konten: z.enum(FILTER_KONTEN).catch("semua"),
+  halaman: z.coerce.number().int().min(1).max(10_000).catch(1),
+});
+export type ProdukQuery = z.infer<typeof produkQuerySchema>;
+
+export const parseProdukQuery = (q: Record<string, string | undefined>): ProdukQuery =>
+  produkQuerySchema.parse({ cari: q.cari ?? "", kategori: q.kategori ?? "", konten: q.konten ?? "semua", halaman: q.halaman ?? 1 });
+
+export interface ProdukHalaman {
+  produk: ProdukItem[];
+  /** Jumlah produk yang cocok dengan filter. */
+  total: number;
+  /** Jumlah semua produk milik pengguna, tanpa filter. */
+  totalSemua: number;
+  perHalaman: number;
 }
 
-/** Filter daftar produk di sisi klien (daftar sudah urut terbaru dari server). */
-export function filterProduk(list: ProdukItem[], f: FilterProduk): ProdukItem[] {
-  const cari = f.cari.trim().toLowerCase();
-  return list.filter((p) => {
-    const r = p.ringkasan;
-    if (cari && !p.nama.toLowerCase().includes(cari)) return false;
-    if (f.kategori && p.kategori !== f.kategori) return false;
-    if (f.konten === "tanpa_konten") return r.jumlahKonten === 0;
-    if (f.konten === "belum_diposting") return r.belumDiposting > 0;
-    if (f.konten === "sudah_diposting") return r.terakhirDiposting !== null;
-    return true;
-  });
-}
+export const jumlahHalaman = (total: number, perHalaman = PRODUK_PER_HALAMAN) => Math.max(1, Math.ceil(total / perHalaman));
