@@ -179,7 +179,7 @@ Komponen `DrawerLabel`: `01 · NAMA SEKSI` + garis tipis yang mengisi sisa lebar
 - Aksi utama di zona jempol. Dialog & menu sebagai Drawer (bottom sheet).
 
 ### Desktop (≥ 768px)
-- **Sidebar kiri** (lebar 248px, `bg-background`, tanpa border kanan tebal; cukup beda permukaan dengan konten). Isi: logo Laci, tombol utama "Cek link" lebar penuh (`primary`), navigasi, profil di bawah.
+- **Sidebar kiri** (lebar 248px, `bg-background`, tanpa border kanan tebal; cukup beda permukaan dengan konten). Isi: logo Laci, navigasi (Beranda, Cek link, Produk, Lainnya; Cek link item biasa di bawah Beranda), profil di bawah.
 - Navigasi aktif: latar `tint`, teks `tint-foreground`, ikon terisi warna primary.
 - Area konten `bg-background`, berisi kartu putih.
 - Dialog di tengah. Daftar produk boleh menjadi tabel padat.

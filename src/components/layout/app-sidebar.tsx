@@ -1,12 +1,10 @@
-import { Link2 } from "lucide-react";
 import { Link, NavLink } from "react-router";
 import { Logo } from "@/components/logo";
-import { Button } from "@/components/ui/button";
 import { useMe } from "@/lib/auth";
 import { cn } from "@/lib/utils";
-import { CEK_LINK, NAV_ITEMS } from "./nav-items";
+import { NAV_ITEMS } from "./nav-items";
 
-/** Sidebar desktop (≥ md) DESIGN v2 §6: logo, tombol utama "Cek link", navigasi, profil di bawah. */
+/** Sidebar desktop (≥ md) DESIGN v2 §6: logo, navigasi (Cek link di bawah Beranda), profil di bawah. */
 export function AppSidebar() {
   const me = useMe();
   return (
@@ -14,14 +12,8 @@ export function AppSidebar() {
       <Link to="/beranda" className="w-fit rounded-xl px-2 py-1 outline-none focus-visible:ring-3 focus-visible:ring-ring">
         <Logo />
       </Link>
-      <Button asChild className="w-full justify-start">
-        <Link to={CEK_LINK.to}>
-          <Link2 aria-hidden="true" />
-          {CEK_LINK.label}
-        </Link>
-      </Button>
       <nav aria-label="Menu utama" className="flex flex-1 flex-col gap-1">
-        {NAV_ITEMS.filter((n) => n.to !== CEK_LINK.to).map(({ to, label, icon: Icon }) => (
+        {NAV_ITEMS.map(({ to, label, icon: Icon }) => (
           <NavLink
             key={to}
             to={to}
