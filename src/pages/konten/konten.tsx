@@ -354,7 +354,7 @@ function FilterSelect({ label, aktif, onReset, ...props }: ComponentProps<typeof
           size="icon"
           aria-label={`Kosongkan ${label.toLowerCase()}`}
           onClick={onReset}
-          className="absolute top-1/2 right-1 size-8 -translate-y-1/2 bg-background hover:bg-muted md:size-7 dark:bg-input/30"
+          className="absolute inset-y-0 right-1 my-auto size-8 bg-background hover:bg-muted md:size-7 dark:bg-input/30"
         >
           <X aria-hidden="true" />
         </Button>
