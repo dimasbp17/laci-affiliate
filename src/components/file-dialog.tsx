@@ -1,32 +1,17 @@
-import { ArrowLeftRight, CircleAlert, ExternalLink, Film, ImageIcon, Loader2, Unlink } from "lucide-react";
+import { CircleAlert, ExternalLink, ImageIcon, Loader2, Unlink } from "lucide-react";
 import { toast } from "sonner";
 import type { KontenFile } from "@shared/api-types";
 import { KontenThumb } from "@/components/konten-thumb";
 import { ResponsiveDialog } from "@/components/responsive-dialog";
 import { Button } from "@/components/ui/button";
 import { errorMessage } from "@/lib/api";
-import { useFileDrive, useLepasFile, useTambahFile, useUbahPeranFile } from "@/lib/konten";
+import { cn } from "@/lib/utils";
+import { useFileDrive, useLepasFile, useTambahFile } from "@/lib/konten";
 
-/** Pratinjau satu file + pindah peran (jadi ↔ mentah) + lepas dari konten. File di Drive tidak pernah dihapus. */
+/** Pratinjau satu file + lepas dari konten. File di Drive tidak pernah dihapus. */
 export function FileDialog({ kontenId, file: f, onClose }: { kontenId: number; file: KontenFile; onClose: () => void }) {
-  const ubahPeran = useUbahPeranFile(kontenId);
   const lepas = useLepasFile(kontenId);
   const tambah = useTambahFile(kontenId);
-  const peranLain = f.peran === "jadi" ? "mentah" : "jadi";
-  const sibuk = ubahPeran.isPending || lepas.isPending;
-
-  function pindah() {
-    ubahPeran.mutate(
-      { fileId: f.id, peran: peranLain },
-      {
-        onSuccess: () => {
-          toast.success(peranLain === "jadi" ? "Dipindahkan ke file jadi" : "Dipindahkan ke bahan mentah");
-          onClose();
-        },
-        onError: (err) => toast.error(errorMessage(err)),
-      },
-    );
-  }
 
   function lepaskan() {
     lepas.mutate(f.id, {
@@ -52,24 +37,23 @@ export function FileDialog({ kontenId, file: f, onClose }: { kontenId: number; f
     <ResponsiveDialog
       open
       onOpenChange={(open) => !open && onClose()}
-      title={f.namaFile}
-      description={f.peran === "jadi" ? "File jadi" : "Bahan mentah"}
+      className="sm:max-w-md"
+      title={
+        <span className="block truncate pr-8" title={f.namaFile}>
+          {f.namaFile}
+        </span>
+      }
+      description={f.tipe === "video" ? "Video" : "Foto"}
       footer={
         <>
-          <Button variant="outline" disabled={sibuk} onClick={pindah}>
-            {ubahPeran.isPending ? <Loader2 className="animate-spin" aria-hidden="true" /> : <ArrowLeftRight aria-hidden="true" />}
-            {peranLain === "jadi" ? "Pindahkan ke file jadi" : "Pindahkan ke bahan mentah"}
-          </Button>
-          <Button variant="ghost" className="text-destructive" disabled={sibuk} onClick={lepaskan}>
+          <Button variant="ghost" className="text-destructive" disabled={lepas.isPending} onClick={lepaskan}>
             {lepas.isPending ? <Loader2 className="animate-spin" aria-hidden="true" /> : <Unlink aria-hidden="true" />}
             Lepas dari konten
           </Button>
         </>
       }
     >
-      <div className="max-h-[60dvh] overflow-y-auto py-1">
-        <Pratinjau file={f} />
-      </div>
+      <Pratinjau file={f} />
     </ResponsiveDialog>
   );
 }
@@ -88,29 +72,30 @@ function Pratinjau({ file: f }: { file: KontenFile }) {
     );
   }
   return (
-    <div className="flex flex-col items-center gap-2">
-      {video ? (
-        <iframe
-          src={`https://drive.google.com/file/d/${encodeURIComponent(f.gdriveFileId)}/preview`}
-          title={`Pratinjau ${f.namaFile}`}
-          allow="autoplay; fullscreen"
-          className="aspect-9/16 max-h-[50dvh] w-full max-w-xs rounded-lg border-0 bg-muted"
-        />
-      ) : (
-        <KontenThumb
-          fileId={f.id}
-          alt={f.namaFile}
-          large
-          fallbackIcon={video ? Film : ImageIcon}
-          className="aspect-square max-h-[50dvh] w-full max-w-xs rounded-lg"
-        />
+    <div className="flex flex-col gap-3">
+      <div className={cn("flex justify-center overflow-hidden rounded-xl", video ? "bg-neutral-900" : "bg-muted")}>
+        {video ? (
+          <iframe
+            src={`https://drive.google.com/file/d/${encodeURIComponent(f.gdriveFileId)}/preview`}
+            title={`Pratinjau ${f.namaFile}`}
+            allow="autoplay; fullscreen"
+            className="aspect-9/16 max-h-[55dvh] w-full max-w-72 border-0"
+          />
+        ) : (
+          <KontenThumb fileId={f.id} alt={f.namaFile} large fallbackIcon={ImageIcon} className="max-h-[55dvh] min-h-48 w-full object-contain" />
+        )}
+      </div>
+      {video && (
+        <p className="text-xs text-muted-foreground">
+          Video yang baru diupload perlu beberapa menit diproses Google Drive sebelum bisa diputar. Kalau belum bisa, tutup dan buka lagi nanti.
+        </p>
       )}
       {drive.data && (
         <a
           href={drive.data.webViewLink}
           target="_blank"
           rel="noreferrer"
-          className="inline-flex items-center gap-1 rounded text-sm text-primary underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring"
+          className="inline-flex items-center gap-1 self-start rounded text-sm text-primary underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring"
         >
           Buka di Google Drive
           <ExternalLink className="size-4" aria-hidden="true" />

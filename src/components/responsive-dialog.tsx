@@ -11,6 +11,7 @@ export function ResponsiveDialog({
   description,
   footer,
   children,
+  className,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -19,6 +20,8 @@ export function ResponsiveDialog({
   /** Tombol aksi; di HP tampil menumpuk di bawah. */
   footer?: ReactNode;
   children?: ReactNode;
+  /** Kelas tambahan untuk Dialog desktop, mis. `sm:max-w-md` untuk dialog yang lebih lebar. */
+  className?: string;
 }) {
   const isDesktop = useIsDesktop();
   // Tanpa deskripsi: aria-describedby undefined eksplisit supaya Radix tidak memperingatkan.
@@ -27,7 +30,7 @@ export function ResponsiveDialog({
   if (isDesktop) {
     return (
       <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent {...describedBy}>
+        <DialogContent className={className} {...describedBy}>
           <DialogHeader>
             <DialogTitle>{title}</DialogTitle>
             {description && <DialogDescription>{description}</DialogDescription>}
