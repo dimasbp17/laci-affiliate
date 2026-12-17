@@ -327,17 +327,30 @@ function CaptionSection({ konten: k }: { konten: KontenDetail }) {
   const ubah = useUbahKonten(k.id);
   const [caption, setCaption] = useState(k.caption ?? "");
   const [hashtag, setHashtag] = useState(k.hashtag ?? "");
+  // Template terakhir yang dipakai, supaya select menampilkan pilihannya.
+  const [templateId, setTemplateId] = useState("");
   const berubah = caption !== (k.caption ?? "") || hashtag !== (k.hashtag ?? "");
 
   function pakaiTemplate(id: string) {
     const t = templateList.data?.find((x) => String(x.id) === id);
     if (!t) return;
     const sebelumnya = caption;
+    setTemplateId(id);
     setCaption(isiTemplate(t.isi, { judul: k.judul, tag: k.tag, link: k.link.map((l) => l.link) }));
     // Caption lama tertimpa → beri jalan pulang.
     toast.success(
       `Template "${t.nama}" dipakai`,
-      sebelumnya.trim() ? { action: { label: "Urungkan", onClick: () => setCaption(sebelumnya) } } : undefined,
+      sebelumnya.trim()
+        ? {
+            action: {
+              label: "Urungkan",
+              onClick: () => {
+                setCaption(sebelumnya);
+                setTemplateId("");
+              },
+            },
+          }
+        : undefined,
     );
   }
 
@@ -376,7 +389,7 @@ function CaptionSection({ konten: k }: { konten: KontenDetail }) {
                 : "Mengganti isi caption. Link produk ikut terisi kalau sudah ditempel."
             }
           >
-            <Select value="" onValueChange={pakaiTemplate} disabled={!templateList.data?.length}>
+            <Select value={templateId} onValueChange={pakaiTemplate} disabled={!templateList.data?.length}>
               <SelectTrigger id="konten-template" className="w-full">
                 <SelectValue placeholder="Pilih template" />
               </SelectTrigger>
