@@ -1,0 +1,16 @@
+{
+  "name": "Laci",
+  "short_name": "Laci",
+  "description": "Catat dan cek konten affiliate Shopee. File tetap di Google Drive kamu.",
+  "lang": "id",
+  "start_url": "/beranda",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f6f7fa",
+  "theme_color": "#f6f7fa",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

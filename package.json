@@ -14,7 +14,8 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate:local": "wrangler d1 migrations apply laci-db --local",
     "db:migrate:remote": "wrangler d1 migrations apply laci-db --remote",
-    "seed": "node scripts/seed.ts"
+    "seed": "node scripts/seed.ts",
+    "icons": "node scripts/icons.ts"
   },
   "dependencies": {
     "@fontsource-variable/bricolage-grotesque": "^5.3.2",
@@ -42,12 +43,16 @@
   },
   "devDependencies": {
     "@cloudflare/vite-plugin": "^1.70.2",
+    "@fontsource/bricolage-grotesque": "^5.3.2",
+    "@fontsource/geist": "^5.3.1",
+    "@resvg/resvg-js": "^2.6.2",
     "@tailwindcss/vite": "^4.3.5",
     "@types/node": "^26.6.11",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
     "drizzle-kit": "^0.31.11",
+    "satori": "^0.66.0",
     "tailwindcss": "^4.3.5",
     "typescript": "^7.0.2",
     "vite": "^8.4.1",

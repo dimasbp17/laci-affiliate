@@ -1,0 +1,16 @@
+# Landing (/), /privasi, dan /ketentuan boleh diindeks. Halaman aplikasi tidak.
+# /api/* diberi noindex oleh worker (worker/index.ts).
+/beranda
+  X-Robots-Tag: noindex, nofollow
+/cek-link
+  X-Robots-Tag: noindex, nofollow
+/produk
+  X-Robots-Tag: noindex, nofollow
+/produk/*
+  X-Robots-Tag: noindex, nofollow
+/lainnya
+  X-Robots-Tag: noindex, nofollow
+/masuk
+  X-Robots-Tag: noindex, nofollow
+/dev/*
+  X-Robots-Tag: noindex, nofollow

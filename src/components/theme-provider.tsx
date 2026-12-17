@@ -2,7 +2,8 @@ import { ThemeProvider as NextThemesProvider, useTheme } from "next-themes";
 import { useEffect, type ReactNode } from "react";
 
 /** Warna status bar HP = --background (lihat index.css). */
-const THEME_COLORS = { light: "#ffffff", dark: "#0a0a0a" } as const;
+// Hex dari token --background (index.css); meta theme-color tidak bisa membaca CSS variable.
+const THEME_COLORS = { light: "#f6f7fa", dark: "#0a0c11" } as const;
 
 /** Samakan <meta name="theme-color"> dengan tema yang dipilih di aplikasi. */
 function ThemeColorSync() {
