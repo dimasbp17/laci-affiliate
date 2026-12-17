@@ -124,6 +124,11 @@ export const useCatatPosting = (id: number) =>
     api<{ konten: KontenDetail; digabung: boolean; link: HasilTempelLink | null }>(`/api/konten/${id}/posting`, { method: "POST", body }),
   );
 
+export const useUbahKomisi = (id: number) =>
+  useMutasiKonten(({ postingId, komisi }: { postingId: number; komisi: number | null }) =>
+    api<{ konten: KontenDetail }>(`/api/konten/${id}/posting/${postingId}`, { method: "PATCH", body: { komisi } }),
+  );
+
 export const useHapusPosting = (id: number) =>
   useMutasiKonten((postingId: number) => api<{ konten: KontenDetail }>(`/api/konten/${id}/posting/${postingId}`, { method: "DELETE" }));
 

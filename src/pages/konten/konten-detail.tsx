@@ -2,9 +2,10 @@ import { ArrowRight, Check, Copy, ExternalLink, FolderOpen, HardDrive, Loader2, 
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router";
 import { toast } from "sonner";
-import type { HasilTempelLink, KontenDetail, KontenFile } from "@shared/api-types";
+import type { HasilTempelLink, KontenDetail, KontenFile, Posting } from "@shared/api-types";
 import { PLATFORM_LABEL, PLATFORMS, type Platform } from "@shared/konten";
 import { formatTanggal, toWIBDate } from "@shared/lib/date";
+import { formatNumber, formatRupiah, parseRupiahInput } from "@shared/lib/money";
 import { MAX_CEK_LINKS } from "@shared/shopee";
 import { isiTemplate } from "@shared/template";
 import { drawerMetaClass } from "@/components/drawer-label";
@@ -34,6 +35,7 @@ import {
   useHapusLink,
   useHapusPosting,
   useKonten,
+  useUbahKomisi,
   useTempelLink,
   useTemplateList,
   useUbahKonten,
@@ -159,7 +161,15 @@ function AlurStatus({ konten: k, onTandai }: { konten: KontenDetail; onTandai: (
           const { icon: Icon, label } = STATUS[st];
           return (
             <li key={st} aria-current={sekarang ? "step" : undefined} className="relative flex flex-col items-center gap-1.5 text-center">
-              {i > 0 && <span aria-hidden="true" className={cn("absolute top-4 right-[calc(50%+1.375rem)] left-[calc(-50%+1.375rem)] h-0.5 -translate-y-1/2 rounded-full", i <= posisi ? "bg-primary" : "bg-border")} />}
+              {i > 0 && (
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    "absolute top-4 right-[calc(50%+1.375rem)] left-[calc(-50%+1.375rem)] h-0.5 -translate-y-1/2 rounded-full",
+                    i <= posisi ? "bg-primary" : "bg-border",
+                  )}
+                />
+              )}
               <span
                 className={cn(
                   "relative flex size-8 items-center justify-center rounded-full border-2",
@@ -568,13 +578,22 @@ function LinkSection({ konten: k }: { konten: KontenDetail }) {
 
 function PostingSection({ konten: k, onTambah }: { konten: KontenDetail; onTambah: () => void }) {
   const hapus = useHapusPosting(k.id);
+  const [komisiDibuka, setKomisiDibuka] = useState<Posting | null>(null);
+  const terisi = k.posting.filter((p) => p.komisi !== null);
+  const total = terisi.reduce((n, p) => n + p.komisi!, 0);
   return (
     <section aria-labelledby="posting-label" className="surface-card flex flex-col gap-5 p-4 md:p-6">
       <JudulSeksi
         nomor={5}
         id="posting-label"
-        deskripsi="Riwayat di akun mana dan kapan video ini diposting."
-        action={k.posting.length > 0 && <span className={drawerMetaClass}>{k.posting.length} kali</span>}
+        deskripsi="Riwayat di akun mana dan kapan video ini diposting, beserta komisi dari tiap posting."
+        action={
+          k.posting.length > 0 && (
+            <span className={drawerMetaClass}>
+              {k.posting.length} kali{terisi.length > 0 && ` · ${formatRupiah(total)}`}
+            </span>
+          )
+        }
       >
         Posting
       </JudulSeksi>
@@ -592,6 +611,27 @@ function PostingSection({ konten: k, onTambah }: { konten: KontenDetail; onTamba
                   {[p.platform && PLATFORM_LABEL[p.platform], formatTanggal(p.tanggalPosting)].filter(Boolean).join(" · ")}
                 </span>
               </div>
+              {/* Komisi diisi belakangan, setelah angkanya muncul di dashboard affiliate. */}
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setKomisiDibuka(p)}
+                aria-label={
+                  p.komisi === null
+                    ? `Isi komisi posting ${formatTanggal(p.tanggalPosting)}`
+                    : `Ubah komisi posting ${formatTanggal(p.tanggalPosting)}`
+                }
+                className={cn("h-9 shrink-0 tabular-nums", p.komisi === null ? "text-primary" : "font-semibold")}
+              >
+                {p.komisi === null ? (
+                  <>
+                    <Plus aria-hidden="true" />
+                    Isi komisi
+                  </>
+                ) : (
+                  formatRupiah(p.komisi)
+                )}
+              </Button>
               <Button
                 variant="ghost"
                 size="icon"
@@ -609,7 +649,84 @@ function PostingSection({ konten: k, onTambah }: { konten: KontenDetail; onTamba
         <Plus aria-hidden="true" />
         Tambah posting
       </Button>
+      {komisiDibuka && <KomisiDialog kontenId={k.id} posting={komisiDibuka} onClose={() => setKomisiDibuka(null)} />}
     </section>
+  );
+}
+
+/** Isi komisi satu posting dalam Rupiah. Kosongkan = belum diisi lagi. */
+function KomisiDialog({ kontenId, posting: p, onClose }: { kontenId: number; posting: Posting; onClose: () => void }) {
+  const ubah = useUbahKomisi(kontenId);
+  const [teks, setTeks] = useState(p.komisi === null ? "" : formatNumber(p.komisi));
+  const [error, setError] = useState<string>();
+
+  function simpan(komisi: number | null) {
+    ubah.mutate(
+      { postingId: p.id, komisi },
+      {
+        onSuccess: () => {
+          toast.success(komisi === null ? "Komisi dikosongkan" : `Komisi ${formatRupiah(komisi)} disimpan`);
+          onClose();
+        },
+        onError: (err) => setError(errorMessage(err)),
+      },
+    );
+  }
+
+  function submit(e: FormEvent) {
+    e.preventDefault();
+    const n = parseRupiahInput(teks);
+    if (n === null) return setError(teks.trim() ? "Komisi terlalu besar" : "Isi komisinya dulu, misalnya 25.000");
+    simpan(n);
+  }
+
+  const asal = [p.akunNama ?? "Tanpa akun", p.platform && PLATFORM_LABEL[p.platform], formatTanggal(p.tanggalPosting)].filter(Boolean).join(" · ");
+  return (
+    <ResponsiveDialog
+      open
+      onOpenChange={(o) => !o && onClose()}
+      title="Komisi posting"
+      description={asal}
+      footer={
+        <>
+          <Button type="submit" form="isi-komisi" disabled={ubah.isPending}>
+            {ubah.isPending && <Loader2 className="animate-spin" aria-hidden="true" />}
+            {ubah.isPending ? "Menyimpan…" : "Simpan komisi"}
+          </Button>
+          {p.komisi !== null && (
+            <Button variant="ghost" className="text-destructive" disabled={ubah.isPending} onClick={() => simpan(null)}>
+              Kosongkan
+            </Button>
+          )}
+          <Button variant="outline" onClick={onClose}>
+            Batal
+          </Button>
+        </>
+      }
+    >
+      <form id="isi-komisi" onSubmit={submit} noValidate className="py-1">
+        <Field label="Komisi (Rp)" htmlFor="komisi" error={error} hint="Lihat angkanya di dashboard affiliate untuk video ini.">
+          <div className="relative">
+            <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-sm text-muted-foreground">Rp</span>
+            <Input
+              id="komisi"
+              inputMode="numeric"
+              autoComplete="off"
+              autoFocus
+              value={teks}
+              onChange={(e) => {
+                const n = parseRupiahInput(e.target.value);
+                setTeks(n === null ? "" : formatNumber(n));
+                setError(undefined);
+              }}
+              aria-invalid={Boolean(error)}
+              aria-describedby={error ? "komisi-error" : undefined}
+              className="pl-10 tabular-nums"
+            />
+          </div>
+        </Field>
+      </form>
+    </ResponsiveDialog>
   );
 }
 

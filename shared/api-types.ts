@@ -77,6 +77,8 @@ export interface Posting {
   platform: Platform | null;
   /** ISO 8601, pukul 00.00 WIB pada tanggal posting. */
   tanggalPosting: string;
+  /** Rupiah, diisi manual; null = belum diisi. */
+  komisi: number | null;
   createdAt: string;
 }
 

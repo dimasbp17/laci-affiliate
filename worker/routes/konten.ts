@@ -10,6 +10,7 @@ import {
   kontenFileTambahSchema,
   kontenFileUpdateSchema,
   kontenUpdateSchema,
+  komisiSchema,
   postingSchema,
   tempelLinkSchema,
 } from "@shared/schemas";
@@ -116,6 +117,7 @@ async function ambilDetail(db: Db, id: number, userId: number) {
         akunNama: akun.namaAkun,
         platform: posting.platform,
         tanggalPosting: posting.tanggalPosting,
+        komisi: posting.komisi,
         createdAt: posting.createdAt,
       })
       .from(posting)
@@ -467,11 +469,29 @@ kontenRoutes.post("/:id/posting", async (c) => {
 });
 
 /** Hapus catatan posting. Kalau tidak ada posting tersisa, konten kembali "siap". */
+const postingTidakAda = () => new HttpError(404, "posting_not_found", "Catatan posting tidak ditemukan. Mungkin sudah dihapus.");
+
+/** Isi atau kosongkan komisi satu posting. */
+kontenRoutes.patch("/:id/posting/:postingId", async (c) => {
+  const db = c.get("db");
+  const userId = c.get("user").id;
+  const id = parseId(c.req.param("id"), kontenTidakAda);
+  const postingId = parseId(c.req.param("postingId"), postingTidakAda);
+  const { komisi } = await parseJson(c, komisiSchema);
+  const row = await db
+    .update(posting)
+    .set({ komisi })
+    .where(and(eq(posting.id, postingId), eq(posting.kontenId, id), eq(posting.userId, userId)))
+    .returning({ id: posting.id })
+    .get();
+  if (!row) throw postingTidakAda();
+  return c.json(await detil(db, id, userId));
+});
+
 kontenRoutes.delete("/:id/posting/:postingId", async (c) => {
   const db = c.get("db");
   const userId = c.get("user").id;
   const id = parseId(c.req.param("id"), kontenTidakAda);
-  const postingTidakAda = () => new HttpError(404, "posting_not_found", "Catatan posting tidak ditemukan. Mungkin sudah dihapus.");
   const postingId = parseId(c.req.param("postingId"), postingTidakAda);
   const [hapus] = await db.batch([
     db

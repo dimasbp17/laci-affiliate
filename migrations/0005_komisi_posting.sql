@@ -1,0 +1,1 @@
+ALTER TABLE `posting` ADD `komisi` integer;

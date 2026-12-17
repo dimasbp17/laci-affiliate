@@ -80,8 +80,17 @@ export const postingSchema = z.object({
   teksLink: z.string().max(50_000, "Teks terlalu panjang").default(""),
 });
 
+/** Komisi satu posting dalam Rupiah bulat; null = kosongkan. */
+export const komisiSchema = z.object({
+  komisi: z
+    .number({ error: "Komisi harus angka" })
+    .int("Komisi harus Rupiah bulat")
+    .min(0, "Komisi tidak boleh minus")
+    .max(1_000_000_000_000, "Komisi terlalu besar")
+    .nullable(),
+});
+
 export type KontenCreateInput = z.input<typeof kontenCreateSchema>;
 export type KontenUpdateInput = z.input<typeof kontenUpdateSchema>;
 export type KontenFileTambahInput = z.input<typeof kontenFileTambahSchema>;
 export type PostingInput = z.input<typeof postingSchema>;
-

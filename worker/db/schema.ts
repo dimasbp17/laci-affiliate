@@ -191,6 +191,8 @@ export const posting = sqliteTable(
     platform: text("platform", { enum: PLATFORMS }),
     /** Tanggal kalender WIB, disimpan sebagai pukul 00.00 WIB. */
     tanggalPosting: integer("tanggal_posting", { mode: "timestamp" }).notNull(),
+    /** Komisi affiliate dari posting ini (Rupiah), diisi manual dari dashboard. null = belum diisi. */
+    komisi: integer("komisi"),
     createdAt,
   },
   (t) => [
