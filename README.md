@@ -1,6 +1,6 @@
 # Laci
 
-**Laci Affiliate**: simpan & cek konten affiliate Shopee. Tempel link produk, Laci memberi tahu apakah produk itu sudah pernah dibuatkan konten. File video/foto tetap di Google Drive kamu; Laci hanya menyimpan ID file dan catatannya.
+**Laci Affiliate**: arsip konten affiliate Shopee di Google Drive kamu. Satu konten = satu video: file jadi dan bahan mentahnya, caption, link produk yang ditempel (boleh banyak, dari toko berbeda), dan catatan posting per akun. Tempel link produk untuk tahu video mana saja yang pernah memakainya. File tetap di Google Drive kamu; Laci hanya menyimpan ID file dan catatannya.
 
 **Stack:** React 19 + Vite + Tailwind 4 + shadcn/ui, Hono di Cloudflare Workers, Cloudflare D1 + Drizzle, Zod, TanStack Query, Vitest. Arsitektur & aturan kode: lihat `CLAUDE.md`. Desain: `DESIGN.md`.
 
@@ -91,3 +91,5 @@ Variabel `VITE_*` dibaca saat build, jadi harus terisi di laptop yang menjalanka
 pnpm db:migrate:remote    # hanya kalau ada file baru di migrations/
 pnpm run deploy
 ```
+
+> Migrasi `0004_konten_v2` memindahkan data v1 (produk → konten) lalu menghapus tabel `produk`. Cadangkan database online dulu: `pnpm wrangler d1 export laci-db --remote --output cadangan-v1.sql`.

@@ -13,8 +13,8 @@ Basis teknis mengikuti Kocek (shadcn/ui, Tailwind 4, React). **Identitas visual 
 Laci adalah lemari arsip konten. Karakternya datang dari metafora **arsip/kartu indeks**, diterapkan secara halus:
 
 - **Label laci.** Setiap seksi punya label kecil bergaya etiket arsip: nomor + nama, huruf mono kapital, mis. `01 · ANTRIAN POSTING`. Ini tanda tangan visual Laci.
-- **Kartu indeks.** Kartu penting (produk, hasil cek) punya "tab" kecil di tepi atas kiri, seperti tab map arsip, berisi kode atau status.
-- **Kode produk sebagai identitas.** ID produk ditampilkan dalam font mono (`123456 · 987654321`), seperti nomor arsip. Ini membuat fitur cek duplikat terasa "resmi".
+- **Kartu indeks.** Kartu penting (kartu konten, hasil cari link) punya "tab" kecil di tepi atas kiri, seperti tab map arsip, berisi tanggal atau status.
+- **Kode produk sebagai identitas.** ID produk di link produk dan hasil cari link ditampilkan dalam font mono (`123456 · 987654321`), seperti nomor arsip.
 - **Tinta di atas kertas.** Latar abu kertas yang sangat terang, permukaan putih, aksen biru tinta. Kontras dibangun dari lapisan permukaan, bukan dari border di mana-mana.
 - **Konten adalah bintangnya.** Thumbnail video 9:16 tampil besar dan sering. Halaman tanpa thumbnail terasa kosong; utamakan menampilkan konten nyata.
 
@@ -25,10 +25,10 @@ Kalimat uji: *"Kalau logo dan nama disembunyikan, apakah layar ini masih terasa 
 ## 2. Prinsip
 
 1. **HP dulu.** Desain untuk lebar 360–430px, lalu diperluas ke desktop.
-2. **Tugas utama di depan.** Beranda bukan papan statistik; beranda adalah tempat bekerja: tempel link, lihat antrian, lanjut posting. Statistik itu pendukung.
+2. **Tugas utama di depan.** Beranda bukan papan statistik; beranda adalah tempat bekerja: buat konten, lihat antrian, lanjut posting. Statistik itu pendukung.
 3. **Hierarki tegas.** Setiap layar punya satu elemen dominan yang jelas lebih besar/kontras dari yang lain. Jangan menyusun elemen setara berderet-deret.
 4. **Variasi bentuk permukaan.** Jangan semua blok berupa kartu ber-border dengan padding sama. Campur: panel berwarna (tint), strip tanpa kartu, daftar dengan pemisah, grid thumbnail tanpa bingkai.
-5. **Jawaban cepat untuk "pernah belum?".** Status terbaca sekali lirik lewat warna + ikon + teks.
+5. **Jawaban cepat untuk "sudah sampai mana?".** Status konten dan hasil cari link terbaca sekali lirik lewat warna + ikon + teks.
 
 ---
 
@@ -108,16 +108,18 @@ Token CSS shadcn (oklch) di `src/index.css`, didaftarkan lewat `@theme inline`.
 
 | Konteks | Nilai | Warna | Ikon Lucide | Label UI |
 |---|---|---|---|---|
-| Cek link | `baru` | status-baru | `CircleCheck` | "Baru" |
-| Cek link | `sudah_ada` | status-pernah | `History` | "Pernah · {tanggal}" |
-| Cek link | `tidak_valid` | status-invalid | `CircleAlert` | "Link tidak valid" |
+| Cari link | `belum` | status-baru | `CircleCheck` | "Belum pernah dipakai" |
+| Cari link | `dipakai` | status-pernah | `History` | "Pernah · {n} video" |
+| Cari link | `tidak_valid` | status-invalid | `CircleAlert` | "Link tidak valid" |
 | Konten | `draft` | muted | `PencilLine` | "Draft" |
 | Konten | `siap` | status-siap | `Clock` | "Siap posting" |
 | Konten | `diposting` | status-baru | `Send` | "Diposting" |
 
+Status `diposting` tidak dipilih manual: konten berstatus diposting selama punya catatan posting. Peran file (`jadi`/`mentah`) bukan status; tampil sebagai pengelompokan "File jadi" / "Bahan mentah", tanpa warna.
+
 ### Aturan warna
 - `primary` untuk aksi utama, link, navigasi aktif, fokus. Maksimal satu tombol `primary` per layar.
-- `tint` untuk panel yang ingin ditonjolkan secara lembut (mis. kotak cek link). `ink` maksimal satu elemen per layar, untuk elemen hero.
+- `tint` untuk panel yang ingin ditonjolkan secara lembut (mis. panel Buat konten di Beranda, kotak tempel di Cari link). `ink` maksimal satu elemen per layar, untuk elemen hero.
 - Jangan memakai oranye Shopee, oranye-cokelat atau krem Kocek. Platform (Shopee Video, TikTok, dst.) tampil sebagai chip netral, bukan warna mereknya.
 - Kontras teks minimal WCAG AA di kedua mode.
 
@@ -146,7 +148,7 @@ Skala:
 | ID produk | `font-mono text-xs` |
 
 - Angka uang & statistik selalu `tabular-nums`.
-- Judul produk `line-clamp-2`.
+- Judul konten `line-clamp-2` (kartu) atau `truncate` (tabel).
 
 ---
 
@@ -156,7 +158,7 @@ Empat jenis permukaan; pilih sesuai peran, jangan semuanya kartu:
 
 1. **Kanvas** (`bg-background`): latar halaman.
 2. **Kartu** (`bg-card`, `rounded-2xl`, tanpa border di mode terang, `shadow-[0_1px_2px_oklch(0_0_0/0.04)]`; border tipis hanya di mode gelap): blok konten utama.
-3. **Panel tint** (`bg-tint text-tint-foreground rounded-2xl`): elemen yang ingin ditonjolkan, mis. kotak cek link.
+3. **Panel tint** (`bg-tint text-tint-foreground rounded-2xl`): elemen yang ingin ditonjolkan, mis. panel Buat konten.
 4. **Strip/daftar terbuka**: konten langsung di kanvas, dipisah garis `divide-y` atau jarak, tanpa kartu. Cocok untuk daftar dan statistik ringkas.
 
 - Spasi kelipatan 4. Padding halaman `px-4 md:px-8`. Jarak antar seksi `gap-8 md:gap-10` (lebih lega dari v1). Isi kartu `p-4 md:p-5`.
@@ -164,7 +166,7 @@ Empat jenis permukaan; pilih sesuai peran, jangan semuanya kartu:
 - Lebar konten desktop `max-w-6xl`. **Judul halaman dan konten harus memakai container yang sama** sehingga tepi kirinya sejajar.
 
 ### Tab kartu indeks
-Komponen `IndexTab`: tab kecil yang menempel di tepi atas kiri kartu (`-mt-px`, `rounded-t-lg`, `px-2.5 py-1`, latar sama dengan kartu atau status-soft), berisi teks mono kecil. Dipakai pada kartu produk (kode produk) dan hasil cek link (status). Jangan dipakai di semua kartu; hanya entitas arsip (produk, konten).
+Komponen `IndexTab`: tab kecil yang menempel di tepi atas kiri kartu (`-mt-px`, `rounded-t-lg`, `px-2.5 py-1`, latar sama dengan kartu atau status-soft), berisi teks mono kecil. Dipakai pada kartu konten di detail (tanggal dibuat) dan hasil cari link (status). Jangan dipakai di semua kartu; hanya entitas arsip.
 
 ### Label laci
 Komponen `DrawerLabel`: `01 · NAMA SEKSI` + garis tipis yang mengisi sisa lebar (`flex items-center gap-3` + `h-px flex-1 bg-border`). Opsional aksi kecil di kanan ("Lihat semua →"). Dipakai sebagai kepala setiap seksi menggantikan judul kartu biasa.
@@ -174,15 +176,15 @@ Komponen `DrawerLabel`: `01 · NAMA SEKSI` + garis tipis yang mengisi sisa lebar
 ## 6. Layout & navigasi
 
 ### Mobile (< 768px)
-- **Navigasi bawah** 4 item: Beranda, Cek link, Produk, Pengaturan. Item tengah "Cek link" ditonjolkan: tombol bulat `bg-primary` sedikit terangkat dari bar.
+- **Navigasi bawah** 5 item: Beranda, Konten, Buat konten, Cari link, Pengaturan. Item tengah "Buat konten" ditonjolkan: tombol bulat `bg-primary` sedikit terangkat dari bar. Label 11px.
 - Header: judul halaman `font-display`. Halaman detail punya tombol kembali.
 - Aksi utama di zona jempol. Dialog & menu sebagai Drawer (bottom sheet).
 
 ### Desktop (≥ 768px)
-- **Sidebar kiri** (lebar 248px, `bg-background`, tanpa border kanan tebal; cukup beda permukaan dengan konten). Isi: logo Laci, navigasi (Beranda, Cek link, Produk, Pengaturan; Cek link item biasa di bawah Beranda), profil di bawah.
-- Navigasi aktif: latar `tint`, teks `tint-foreground`, ikon terisi warna primary.
+- **Sidebar kiri** (lebar 248px, `bg-background`, tanpa border kanan tebal; cukup beda permukaan dengan konten). Isi: logo Laci, navigasi (Beranda, Konten, Buat konten, Cari link, Pengaturan; Buat konten item biasa, bukan tombol primary), profil di bawah.
+- Navigasi aktif: latar `tint`, teks `tint-foreground`, ikon terisi warna primary. Detail konten mengaktifkan "Konten"; `/konten/baru` hanya mengaktifkan "Buat konten".
 - Area konten `bg-background`, berisi kartu putih.
-- Dialog di tengah. Daftar produk boleh menjadi tabel padat.
+- Dialog di tengah. Daftar konten boleh menjadi tabel padat.
 
 Satu komponen `ResponsiveDialog` (Drawer/Dialog sesuai lebar layar).
 
@@ -196,11 +198,11 @@ Logomark SVG buatan sendiri: bentuk laci geometris (persegi membulat dengan satu
 Urutan dari atas (mobile & desktop):
 
 1. **Top bar** sama dengan halaman lain: judul "Beranda". Di bawahnya satu baris sapaan "Selamat siang, {nama depan}" (`font-medium`) + tanggal dalam mono kecil.
-2. **Panel cek link (hero, panel `tint`)**: label laci `01 · CEK LINK`, kalimat "Tempel link Shopee, Laci kasih tahu kalau produknya pernah kamu buat." Input lebar penuh + tombol `primary` "Cek". Menempel banyak link membuka halaman Cek link dengan hasilnya. Ini elemen paling dominan di Beranda.
-3. **Antrian posting** (`02 · ANTRIAN POSTING`): strip horizontal yang bisa digeser berisi thumbnail 9:16 konten berstatus `siap` (lebar ±128px mobile, ±160px desktop), dengan nama produk 1 baris dan nama akun di bawahnya. Kosong → kalimat singkat + tombol "Tambah konten".
-4. **Ringkasan** (`03 · RINGKASAN`), permukaan strip (bukan 3 kartu terpisah): satu baris berisi 3 angka besar (`font-display`) dipisah garis vertikal: Produk · Diposting minggu ini · Diposting bulan ini. Di bawah angka, keterangan kecil dengan perbandingan ("+2 dari minggu lalu"). Di bawahnya **bar proporsi status konten**: satu bar horizontal tersegmentasi (draft/siap/diposting) dengan legenda angka. Ini menggantikan deretan badge + angka.
-5. **Kalender posting** (`04 · KONSISTENSI`): heatmap gaya kalender 5–6 minggu terakhir (kotak kecil per hari, skala `--heat-0..4`), plus "Streak: 3 hari" dan "Hari paling aktif: Jumat". Data posting harian yang jarang lebih bermakna sebagai heatmap daripada grafik batang yang kebanyakan kosong. Sediakan tooltip per kotak dan tabel alternatif untuk aksesibilitas.
-6. **Produk terbaru** (`05 · PRODUK TERBARU`): 3–5 kartu indeks produk.
+2. **Panel Buat konten (hero, panel `tint`)**: label laci `01 · BUAT KONTEN`, kalimat "Video baru? Simpan di laci dulu, file dan link produknya menyusul." Input judul + tombol `primary` "Buat" (membuat konten lalu membuka detailnya). Di bawahnya dua tautan kecil: isi lengkap (`/konten/baru`) dan Cari link. Ilustrasi lemari laci (kartu DRAFT/SIAP/DIPOSTING) hanya di desktop. Ini elemen paling dominan di Beranda.
+3. **Antrian posting** (`02 · ANTRIAN POSTING`): strip horizontal yang bisa digeser berisi thumbnail 9:16 konten berstatus `siap` (lebar ±128px mobile, ±160px desktop), dengan judul 1 baris dan tag (atau jumlah link) di bawahnya. Kosong → kalimat singkat + tombol outline "Buat konten".
+4. **Ringkasan** (`03 · RINGKASAN`), permukaan strip (bukan 3 kartu terpisah): satu baris berisi 3 angka besar (`font-display`) dipisah garis vertikal: Konten · Diposting minggu ini · Diposting bulan ini (dihitung dari catatan posting, jadi satu video yang diposting ke dua akun = 2). Di bawah angka, keterangan kecil dengan perbandingan ("+2 dari minggu lalu"). Di bawahnya **bar proporsi status konten**: satu bar horizontal tersegmentasi (draft/siap/diposting) dengan legenda angka.
+5. **Kalender posting** (`04 · KONSISTENSI`): heatmap gaya kalender 6 minggu terakhir dari tabel posting (kotak kecil per hari, skala `--heat-0..4`), plus "Streak: 3 hari" dan "Hari paling aktif: Jumat". Sediakan tooltip per kotak dan tabel alternatif untuk aksesibilitas.
+6. **Draft terbaru** (`05 · DRAFT TERBARU`): sampai 6 kartu konten (grid thumbnail), tautan "Semua draft" di kanan label.
 
 Desktop: baris 2 (hero) lebar penuh; baris 4 dan 5 bisa berdampingan (`grid-cols-5`, ringkasan 3 kolom, kalender 2 kolom).
 
@@ -209,34 +211,38 @@ Desktop: baris 2 (hero) lebar penuh; baris 4 dan 5 bisa berdampingan (`grid-cols
 ## 8. Komponen & pola lain
 
 ### Tombol
-- Varian shadcn. Tinggi `h-11` di mobile. Label kata kerja ("Cek link", "Simpan produk", "Tambah dari Drive"). Saat proses: disabled + spinner + "Mengecek…".
+- Varian shadcn. Tinggi `h-11` di mobile. Label kata kerja ("Buat konten", "Tempel link", "Tandai diposting", "Tambah dari Drive"). Saat proses: disabled + spinner + "Menyimpan…".
 
 ### StatusBadge
 - `bg-status-*-soft text-status-*`, `rounded-full px-2.5 py-0.5 text-xs font-medium`, ikon 14px di depan (lihat tabel status).
 
-### Kartu produk (kartu indeks)
-- `IndexTab` berisi kode produk mono. Isi: thumbnail konten terbaru 72px (atau kotak `muted` dengan ikon `Package`), nama 2 baris, harga `tabular-nums`, chip kategori, lalu baris meta "3 konten · terakhir diposting 12 Des". Kartu bisa diklik seluruhnya; hover: naik 1px + bayangan sedikit lebih dalam.
+### Daftar konten (tabel & kartu)
+- **Tabel** (default): satu baris = satu tautan (link judul diregangkan menutupi baris). Kolom: thumbnail 44px + judul + tag, status, jumlah link, posting terakhir. Di HP status pindah ke bawah judul, kolom lain disembunyikan.
+- **Kartu**: thumbnail 9:16 tanpa bingkai dengan `StatusBadge` di pojok kiri atas, judul 2 baris, keterangan posting terakhir. Grid 2 kolom mobile, 4–5 desktop.
+- Thumbnail konten = file jadi pertama, atau file pertama kalau belum ada yang jadi; tanpa file → kotak `muted` dengan ikon `Clapperboard`.
 
-### Grid konten
-- 9:16 untuk video, 1:1 untuk foto. 2 kolom mobile, 4–5 desktop. Thumbnail tanpa bingkai kartu; badge status di pojok kiri atas, ikon `Play` di tengah untuk video, gradien gelap tipis di bawah thumbnail untuk teks nama akun.
+### Grid file
+- 9:16 untuk video, 1:1 untuk foto. Masonry (`columns-2 md:columns-4 lg:columns-5`, item `break-inside-avoid`) supaya foto di samping video tidak menyisakan lubang. Ikon `Play` di tengah video, nama file mono 11px di bawah thumbnail. Tanpa badge status (status milik konten, bukan file).
+- Dikelompokkan "File jadi" lalu "Bahan mentah", masing-masing judul kecil + jumlah mono.
 
-- Masonry (`columns-2 md:columns-4 lg:columns-5`, item `break-inside-avoid`) supaya foto 1:1 di samping video 9:16 tidak menyisakan lubang. Nama file tampil di thumbnail cadangan foto; video cadangan cukup ikon `Play`.
+### Tag
+- Chip netral `bg-muted rounded-full text-xs`, minimal 24px tinggi bila bisa diklik (membuka daftar konten dengan filter tag itu). Input tag: dipisah koma, saran "Pernah dipakai" sebagai chip `+ nama` sekali ketuk.
 
-### Hasil cek link
-- Ringkasan atas dalam strip: "12 link · 8 baru · 3 pernah · 1 tidak valid", setiap angka berwarna status.
-- Setiap hasil berupa kartu indeks: `IndexTab` berisi status, isi nama produk/potongan link + kode mono, aksi kontekstual di kanan ("Simpan", "Lihat riwayat", "Kenapa?"). Hasil "pernah" menampilkan mini-strip thumbnail konten yang sudah ada.
-
-- Panel input: `tint` + `01 · TEMPEL LINK` + kalimat display sebagai label. Dibuka dari Beranda (tempel banyak link) atau `?teks=` langsung menjalankan cek.
-- Kartu "baru" di desktop: link + kode di kiri (2/5), form di kanan (3/5).
+### Hasil cari link
+- Ringkasan atas dalam strip: "3 produk · 1 pernah dipakai · 1 belum · 1 tidak valid", setiap angka berwarna status.
+- Setiap hasil berupa kartu indeks: `IndexTab` berisi status, isi potongan link + kode mono. "Pernah" berisi daftar video (judul, status, tanggal posting terakhir) yang masing-masing menuju detail konten; "Belum" punya tombol outline "Buat konten"; "Tidak valid" punya "Kenapa?".
+- Panel input: `tint` + `01 · TEMPEL LINK` + kalimat display sebagai label. Dibuka dari Beranda, tautan "Juga dipakai di N video lain" di detail konten, atau `?teks=` langsung menjalankan pencarian.
 
 ### Halaman lain
-- **Produk:** `01 · LACI PRODUK` dengan jumlah di kanan (`drawerMetaClass`), baris cari + filter, grid kartu indeks 2 kolom desktop.
-- **Detail produk:** judul top bar boleh dua baris (`line-clamp-2`), `01 · KARTU PRODUK` (kartu indeks: harga display, chip kategori, link, tanggal), `02 · KONTEN` (satu tombol primary "Upload video/foto" + outline "Tambah dari Drive", lalu grid konten), `03 · KELUARKAN DARI LACI` (tombol hapus).
+- **Konten:** `01 · LACI KONTEN` dengan jumlah di kanan (`drawerMetaClass`), baris cari + tombol tampilan tabel/kartu, filter status/tag/platform/akun/tanggal posting (di HP dilipat di balik tombol "Filter (n)"), paginasi server.
+- **Buat konten:** `01 · KONTEN` (judul, tag) dan `02 · FILE (OPSIONAL)` (pilih peran + pilih file), tombol primary "Simpan konten" / "Simpan & upload N file" menempel di bawah pada HP. Setelah simpan, pindah ke detail dan upload berjalan di sana.
+- **Detail konten:** judul top bar boleh dua baris (`line-clamp-2`), tombol pensil untuk ubah judul & tag. `01 · KARTU KONTEN` (kartu indeks: status draft/siap sebagai toggle, terkunci saat sudah ada posting; tag; angka file jadi/bahan mentah/link), `02 · FILE` (pilih "Simpan sebagai", Upload video/foto + outline Tambah dari Drive, grid file per peran; klik file → dialog pratinjau, pindah peran, lepas dengan Urungkan), `03 · CAPTION` (template, caption, hashtag, salin), `04 · LINK PRODUK` (daftar `surface-card divide-y`: link, kode mono, "Juga dipakai di N video lain", salin, hapus; textarea tempel di bawah), `05 · POSTING` (riwayat akun · platform · tanggal, tombol "Tandai diposting" → dialog akun, tanggal, tempel link opsional), `06 · KELUARKAN DARI LACI`.
+- **Satu primary di detail:** "Upload video/foto" selama belum ada file jadi; sesudahnya "Tandai diposting".
 - **Pengaturan:** profil di panel `tint`, lalu akun, template, tampilan, sesi; daftar di `surface-card` dengan `divide-y`, tombol "Tambah" di bawah daftar.
 - Keterangan kecil di kanan DrawerLabel ("3 konten", "2 siap") memakai `drawerMetaClass`: mono 11px `muted-foreground`.
 
 ### Form
-- Label di atas input, bantuan di bawah, error merah di bawah. Input harga prefix "Rp", format ribuan, `inputMode="numeric"`. Validasi zod yang sama dengan backend.
+- Label di atas input, bantuan di bawah, error merah di bawah. Validasi zod yang sama dengan backend.
 
 ### Kosong, memuat, error
 - **Kosong:** ikon Lucide 40px di dalam kotak `tint` membulat + judul pendek + satu kalimat + satu tombol. Tanpa ilustrasi/maskot.
@@ -263,7 +269,7 @@ Untuk halaman di luar app yang memperkenalkan Laci dalam satu layar (masuk, nant
 
 - Fade/slide 150–200ms untuk dialog, drawer, toast.
 - Kartu yang bisa diklik: transisi `translate-y` + bayangan 150ms.
-- Saat hasil cek link muncul: tiap baris masuk bertahap (stagger 30ms, maksimal 10 baris).
+- Saat hasil cari link atau kartu konten muncul: tiap baris masuk bertahap (stagger 30ms, maksimal 10 baris).
 - Lembar mobile halaman masuk: `animate-tarik` (naik 24px, 200ms).
 - Seksi landing: isi tiap pita muncul saat masuk layar (`[data-pita]`, fade + naik 24px, jeda bertahap maksimal 3 langkah).
 - Hormati `prefers-reduced-motion`.
@@ -274,8 +280,8 @@ Untuk halaman di luar app yang memperkenalkan Laci dalam satu layar (masuk, nant
 
 - Bahasa Indonesia santai-sopan, sapaan **"kamu"**. Kalimat pendek.
 - Huruf kapital hanya di awal kalimat (kecuali label laci yang memang kapital mono).
-- Istilah baku: **produk**, **konten**, **akun**, **link**, **caption**, **diposting**.
-- Uang `Rp45.000`. Tanggal `12 Des 2026`, relatif untuk yang dekat. Zona Asia/Jakarta.
+- Istilah baku: **konten** (satu video), **file jadi**, **bahan mentah**, **link produk**, **tag**, **akun**, **caption**, **diposting**, **catatan posting**.
+- Tanggal `12 Des 2026`, relatif untuk yang dekat. Zona Asia/Jakarta.
 
 ---
 
