@@ -15,7 +15,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { errorMessage } from "@/lib/api";
 import { useAkunList, useHapusAkun, useSimpanAkun } from "@/lib/konten";
 
-/** Akun media sosial tempat konten diposting (halaman Lainnya). */
+/** Akun media sosial tempat konten diposting (halaman Pengaturan). */
 export function AkunSection() {
   const q = useAkunList();
   // null = tertutup, "baru" = tambah, Akun = ubah.

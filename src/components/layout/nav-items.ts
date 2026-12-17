@@ -1,4 +1,4 @@
-import { Ellipsis, Home, Link2, Package, type LucideIcon } from "lucide-react";
+import { Home, Link2, Package, Settings, type LucideIcon } from "lucide-react";
 
 export type NavItem = { to: string; label: string; icon: LucideIcon };
 
@@ -9,5 +9,5 @@ export const NAV_ITEMS: NavItem[] = [
   { to: "/beranda", label: "Beranda", icon: Home },
   CEK_LINK,
   { to: "/produk", label: "Produk", icon: Package },
-  { to: "/lainnya", label: "Lainnya", icon: Ellipsis },
+  { to: "/pengaturan", label: "Pengaturan", icon: Settings },
 ];

@@ -33,7 +33,7 @@ export function AppSidebar() {
           </NavLink>
         ))}
       </nav>
-      <Link to="/lainnya" className="flex items-center gap-3 rounded-xl p-2 outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring">
+      <Link to="/pengaturan" className="flex items-center gap-3 rounded-xl p-2 outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring">
         <Avatar nama={me.nama} foto={me.foto} />
         <span className="flex min-w-0 flex-col">
           <span className="truncate text-sm font-medium">{me.nama}</span>

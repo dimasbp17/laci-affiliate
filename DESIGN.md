@@ -174,12 +174,12 @@ Komponen `DrawerLabel`: `01 · NAMA SEKSI` + garis tipis yang mengisi sisa lebar
 ## 6. Layout & navigasi
 
 ### Mobile (< 768px)
-- **Navigasi bawah** 4 item: Beranda, Cek link, Produk, Lainnya. Item tengah "Cek link" ditonjolkan: tombol bulat `bg-primary` sedikit terangkat dari bar.
+- **Navigasi bawah** 4 item: Beranda, Cek link, Produk, Pengaturan. Item tengah "Cek link" ditonjolkan: tombol bulat `bg-primary` sedikit terangkat dari bar.
 - Header: judul halaman `font-display`. Halaman detail punya tombol kembali.
 - Aksi utama di zona jempol. Dialog & menu sebagai Drawer (bottom sheet).
 
 ### Desktop (≥ 768px)
-- **Sidebar kiri** (lebar 248px, `bg-background`, tanpa border kanan tebal; cukup beda permukaan dengan konten). Isi: logo Laci, navigasi (Beranda, Cek link, Produk, Lainnya; Cek link item biasa di bawah Beranda), profil di bawah.
+- **Sidebar kiri** (lebar 248px, `bg-background`, tanpa border kanan tebal; cukup beda permukaan dengan konten). Isi: logo Laci, navigasi (Beranda, Cek link, Produk, Pengaturan; Cek link item biasa di bawah Beranda), profil di bawah.
 - Navigasi aktif: latar `tint`, teks `tint-foreground`, ikon terisi warna primary.
 - Area konten `bg-background`, berisi kartu putih.
 - Dialog di tengah. Daftar produk boleh menjadi tabel padat.
@@ -232,7 +232,7 @@ Desktop: baris 2 (hero) lebar penuh; baris 4 dan 5 bisa berdampingan (`grid-cols
 ### Halaman lain
 - **Produk:** `01 · LACI PRODUK` dengan jumlah di kanan (`drawerMetaClass`), baris cari + filter, grid kartu indeks 2 kolom desktop.
 - **Detail produk:** judul top bar boleh dua baris (`line-clamp-2`), `01 · KARTU PRODUK` (kartu indeks: harga display, chip kategori, link, tanggal), `02 · KONTEN` (satu tombol primary "Upload video/foto" + outline "Tambah dari Drive", lalu grid konten), `03 · KELUARKAN DARI LACI` (tombol hapus).
-- **Lainnya:** profil di panel `tint`, lalu akun, template, tampilan, sesi; daftar di `surface-card` dengan `divide-y`, tombol "Tambah" di bawah daftar.
+- **Pengaturan:** profil di panel `tint`, lalu akun, template, tampilan, sesi; daftar di `surface-card` dengan `divide-y`, tombol "Tambah" di bawah daftar.
 - Keterangan kecil di kanan DrawerLabel ("3 konten", "2 siap") memakai `drawerMetaClass`: mono 11px `muted-foreground`.
 
 ### Form

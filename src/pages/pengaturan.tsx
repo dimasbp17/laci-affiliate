@@ -17,12 +17,12 @@ import { LogoMark } from "@/components/logo";
 import { formatNumber } from "@shared/lib/money";
 
 /** Profil, akun posting, template caption, tema, keluar, hapus akun. */
-export function LainnyaPage() {
+export function PengaturanPage() {
   const me = useMe();
   const logout = useLogout();
   return (
     <>
-      <PageHeader title="Lainnya" />
+      <PageHeader title="Pengaturan" />
       <section aria-labelledby="profil-label" className="flex flex-col gap-4">
         <DrawerLabel nomor={1} id="profil-label">
           Profil

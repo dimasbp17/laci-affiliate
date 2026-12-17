@@ -15,7 +15,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { errorMessage } from "@/lib/api";
 import { useHapusTemplate, useSimpanTemplate, useTemplateList } from "@/lib/konten";
 
-/** Template caption (halaman Lainnya). Dipakai di dialog konten. */
+/** Template caption (halaman Pengaturan). Dipakai di dialog konten. */
 export function TemplateSection() {
   const q = useTemplateList();
   const [form, setForm] = useState<TemplateCaption | "baru" | null>(null);

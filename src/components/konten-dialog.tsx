@@ -123,7 +123,7 @@ export function KontenDialog({ konten: k, produk, onClose }: { konten: Konten; p
             <Field
               label="Akun"
               htmlFor="konten-akun"
-              hint={akunList.data?.length === 0 ? "Belum ada akun. Tambah di menu Lainnya." : undefined}
+              hint={akunList.data?.length === 0 ? "Belum ada akun. Tambah di menu Pengaturan." : undefined}
             >
               <Select
                 value={form.akunId}
@@ -175,7 +175,7 @@ export function KontenDialog({ konten: k, produk, onClose }: { konten: Konten; p
           <Field
             label="Template caption"
             htmlFor="konten-template"
-            hint={templateList.data?.length === 0 ? "Belum ada template. Buat di menu Lainnya." : "Mengganti isi caption di bawah."}
+            hint={templateList.data?.length === 0 ? "Belum ada template. Buat di menu Pengaturan." : "Mengganti isi caption di bawah."}
           >
             <Select value="" onValueChange={pakaiTemplate} disabled={!templateList.data?.length}>
               <SelectTrigger id="konten-template" className="w-full">

@@ -125,7 +125,7 @@ export function PrivasiPage() {
       <Seksi nomor={6} judul="Menghapus data">
         <ul>
           <li>
-            Hapus akun dari halaman Lainnya di aplikasi. Semua data kamu di Laci langsung dihapus dan izin Google dicabut. File di Google
+            Hapus akun dari halaman Pengaturan di aplikasi. Semua data kamu di Laci langsung dihapus dan izin Google dicabut. File di Google
             Drive tidak ikut terhapus.
           </li>
           <li>
@@ -187,7 +187,7 @@ export function KetentuanPage() {
 
       <Seksi nomor={7} judul="Berhenti memakai Laci">
         <p>
-          Kamu bisa menghapus akun kapan saja dari halaman Lainnya. Cara data dihapus dijelaskan di{" "}
+          Kamu bisa menghapus akun kapan saja dari halaman Pengaturan. Cara data dihapus dijelaskan di{" "}
           <Link to="/privasi" className={tautan}>
             kebijakan privasi
           </Link>

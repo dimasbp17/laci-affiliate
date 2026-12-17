@@ -1,5 +1,5 @@
 import { useEffect, type ComponentType } from "react";
-import { createBrowserRouter, Outlet, useLocation, useNavigationType, type RouteObject } from "react-router";
+import { createBrowserRouter, Outlet, redirect, useLocation, useNavigationType, type RouteObject } from "react-router";
 import { RequireAuth } from "@/components/auth-gate";
 import { Splash } from "@/components/splash";
 import { LandingPage } from "@/pages/landing";
@@ -74,7 +74,9 @@ export const router = createBrowserRouter([
           { path: "/cek-link", lazy: page(() => import("@/pages/cek-link"), (m) => m.CekLinkPage) },
           { path: "/produk", lazy: page(() => import("@/pages/produk"), (m) => m.ProdukPage) },
           { path: "/produk/:id", lazy: page(() => import("@/pages/produk-detail"), (m) => m.ProdukDetailPage) },
-          { path: "/lainnya", lazy: page(() => import("@/pages/lainnya"), (m) => m.LainnyaPage) },
+          { path: "/pengaturan", lazy: page(() => import("@/pages/pengaturan"), (m) => m.PengaturanPage) },
+          // Nama lama halaman Pengaturan; bookmark dan PWA yang sudah terpasang tetap sampai.
+          { path: "/lainnya", loader: () => redirect("/pengaturan") },
         ],
       },
       ...devRoutes,

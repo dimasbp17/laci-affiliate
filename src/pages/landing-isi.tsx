@@ -527,7 +527,7 @@ const DATA: [LucideIcon, ReactNode][] = [
       >
         pengaturan akun Google
       </a>
-      , atau hapus akun Laci dari halaman Lainnya.
+      , atau hapus akun Laci dari halaman Pengaturan.
     </>,
   ],
 ];
