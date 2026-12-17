@@ -4,8 +4,9 @@ import type { Dashboard } from "@shared/api-types";
 import { KONTEN_STATUS } from "@shared/konten";
 import { awalBulan, awalMinggu, tambahHari, toWIBDate, wibDateToInstant } from "@shared/lib/date";
 import { hariSamaBulanLalu, hariTeraktif, jumlahRentang, streakPosting } from "@shared/lib/statistik";
-import { akun, konten, produk } from "../db/schema";
+import { konten, posting } from "../db/schema";
 import type { AppEnv } from "../types";
+import { keRingkas, selectRingkas } from "./konten";
 
 export const dashboardRoutes = new Hono<AppEnv>();
 
@@ -20,50 +21,44 @@ dashboardRoutes.get("/", async (c) => {
   const awalBulanLalu = awalBulan(sebulanLalu);
   // shortcut: streak hanya dihitung dalam rentang data ini (±6–9 minggu); ambil lebih jauh kalau streak sepanjang itu jadi umum.
   const dari = awalBulanLalu < awalHeatmap ? awalBulanLalu : awalHeatmap;
-  const diposting = and(eq(konten.userId, userId), eq(konten.status, "diposting"));
+  const milikUser = eq(konten.userId, userId);
 
-  const [[produkRow], [produkBaru], perStatus, harianRows, siap] = await db.batch([
-    db.select({ n: count() }).from(produk).where(eq(produk.userId, userId)),
+  const [[jumlah], [baru], perStatus, harianRows, siap, draft] = await db.batch([
+    db.select({ n: count() }).from(konten).where(milikUser),
     db
       .select({ n: count() })
-      .from(produk)
-      .where(and(eq(produk.userId, userId), gte(produk.createdAt, wibDateToInstant(senin)))),
-    db.select({ status: konten.status, n: count() }).from(konten).where(eq(konten.userId, userId)).groupBy(konten.status),
-    db
-      .select({ tanggal: konten.tanggalPosting, n: count() })
       .from(konten)
-      .where(and(diposting, gte(konten.tanggalPosting, wibDateToInstant(dari)), lt(konten.tanggalPosting, wibDateToInstant(besok))))
-      .groupBy(konten.tanggalPosting),
+      .where(and(milikUser, gte(konten.createdAt, wibDateToInstant(senin)))),
+    db.select({ status: konten.status, n: count() }).from(konten).where(milikUser).groupBy(konten.status),
     db
-      .select({
-        id: konten.id,
-        produkId: konten.produkId,
-        produkNama: produk.nama,
-        namaFile: konten.namaFile,
-        tipe: konten.tipe,
-        akunNama: akun.namaAkun,
-        platform: konten.platform,
-      })
-      .from(konten)
-      .innerJoin(produk, eq(produk.id, konten.produkId))
-      .leftJoin(akun, eq(akun.id, konten.akunId))
-      .where(and(eq(konten.userId, userId), eq(konten.status, "siap")))
+      .select({ tanggal: posting.tanggalPosting, n: count() })
+      .from(posting)
+      .where(
+        and(eq(posting.userId, userId), gte(posting.tanggalPosting, wibDateToInstant(dari)), lt(posting.tanggalPosting, wibDateToInstant(besok))),
+      )
+      .groupBy(posting.tanggalPosting),
+    selectRingkas(db)
+      .where(and(milikUser, eq(konten.status, "siap")))
       .orderBy(desc(konten.updatedAt), desc(konten.id))
       .limit(12),
+    selectRingkas(db)
+      .where(and(milikUser, eq(konten.status, "draft")))
+      .orderBy(desc(konten.updatedAt), desc(konten.id))
+      .limit(6),
   ]);
 
   const perHari = new Map<string, number>();
   for (const r of harianRows) {
-    if (!r.tanggal) continue;
     const t = toWIBDate(r.tanggal);
     perHari.set(t, (perHari.get(t) ?? 0) + r.n);
   }
   const harian: Dashboard["harian"] = [];
   for (let t = awalHeatmap; t <= hariIni; t = tambahHari(t, 1)) harian.push({ tanggal: t, jumlah: perHari.get(t) ?? 0 });
 
-  const body: Dashboard = {
-    jumlahProduk: produkRow?.n ?? 0,
-    produkMingguIni: produkBaru?.n ?? 0,
+  // Date di KontenRingkas menjadi ISO string saat dikirim sebagai JSON.
+  const body: Omit<Dashboard, "siap" | "draft"> = {
+    jumlahKonten: jumlah?.n ?? 0,
+    kontenMingguIni: baru?.n ?? 0,
     konten: Object.fromEntries(KONTEN_STATUS.map((s) => [s, perStatus.find((r) => r.status === s)?.n ?? 0])) as Dashboard["konten"],
     minggu: {
       ini: jumlahRentang(perHari, senin, hariIni),
@@ -76,7 +71,6 @@ dashboardRoutes.get("/", async (c) => {
     harian,
     streak: streakPosting(perHari, hariIni),
     hariTeraktif: hariTeraktif(harian),
-    siap,
   };
-  return c.json(body);
+  return c.json({ ...body, siap: siap.map(keRingkas), draft: draft.map(keRingkas) });
 });

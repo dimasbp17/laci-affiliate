@@ -1,14 +1,12 @@
-import { formatRupiah } from "./lib/money.ts";
+export const TEMPLATE_PLACEHOLDERS = ["{judul}", "{tag}", "{daftar_link}"] as const;
 
-export const TEMPLATE_PLACEHOLDERS = ["{nama_produk}", "{harga}", "{link}"] as const;
-
-/** Isi placeholder template caption dari data produk. Link affiliate diutamakan, harga kosong → teks kosong. */
-export function isiTemplate(
-  isi: string,
-  p: { nama: string; harga: number | null; linkAffiliate: string | null; linkAsli: string },
-): string {
+/**
+ * Isi placeholder template caption dari data konten:
+ * {judul} → judul konten, {tag} → "#lampu #kamartidur", {daftar_link} → link produk satu per baris (kosong kalau belum ada).
+ */
+export function isiTemplate(isi: string, k: { judul: string; tag: readonly string[]; link: readonly string[] }): string {
   return isi
-    .replaceAll("{nama_produk}", p.nama)
-    .replaceAll("{harga}", p.harga === null ? "" : formatRupiah(p.harga))
-    .replaceAll("{link}", p.linkAffiliate ?? p.linkAsli);
+    .replaceAll("{judul}", k.judul)
+    .replaceAll("{tag}", k.tag.map((t) => `#${t.replace(/\s+/g, "")}`).join(" "))
+    .replaceAll("{daftar_link}", k.link.join("\n"));
 }

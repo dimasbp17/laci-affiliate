@@ -3,11 +3,11 @@ import type { LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 /**
- * Thumbnail dari Drive lewat proxy Worker (/api/konten/:id/thumbnail). Gagal (tidak ada thumbnail,
- * file hilang, akses dicabut) → ikon netral; pesan lengkapnya tampil di dialog konten.
+ * Thumbnail dari Drive lewat proxy Worker (/api/konten-file/:id/thumbnail). Gagal (tidak ada thumbnail,
+ * file hilang, akses dicabut) → ikon netral; pesan lengkapnya tampil di dialog file.
  */
 export function KontenThumb({
-  kontenId,
+  fileId,
   alt,
   fallbackIcon: Icon,
   large = false,
@@ -15,7 +15,7 @@ export function KontenThumb({
   className,
 }: {
   /** null = langsung tampilan pengganti (contoh di landing, tanpa memanggil API). */
-  kontenId: number | null;
+  fileId: number | null;
   alt: string;
   fallbackIcon: LucideIcon;
   large?: boolean;
@@ -24,7 +24,7 @@ export function KontenThumb({
   className?: string;
 }) {
   const [gagal, setGagal] = useState(false);
-  if (gagal || kontenId === null) {
+  if (gagal || fileId === null) {
     return (
       <span
         {...(alt ? { role: "img", "aria-label": alt } : { "aria-hidden": true })}
@@ -37,7 +37,7 @@ export function KontenThumb({
   }
   return (
     <img
-      src={`/api/konten/${kontenId}/thumbnail${large ? "?s=l" : ""}`}
+      src={`/api/konten-file/${fileId}/thumbnail${large ? "?s=l" : ""}`}
       alt={alt}
       loading="lazy"
       onError={() => setGagal(true)}

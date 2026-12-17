@@ -101,7 +101,7 @@ authRoutes.post("/logout", async (c) => {
 
 /**
  * Hapus akun: cabut izin Google, lalu hapus baris users. Semua data lain ikut terhapus lewat
- * ON DELETE CASCADE (sesi, token, produk, konten, akun posting, template). File di Drive tidak disentuh.
+ * ON DELETE CASCADE (sesi, token, konten beserta file/tag/link/posting, akun posting, template). File di Drive tidak disentuh.
  */
 authRoutes.delete("/akun", async (c) => {
   const db = c.get("db");

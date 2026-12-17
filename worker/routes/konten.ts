@@ -1,110 +1,437 @@
-import { and, eq, getTableColumns, type SQL } from "drizzle-orm";
+import { and, count, desc, eq, getTableColumns, inArray, sql, type SQL } from "drizzle-orm";
 import { Hono } from "hono";
-import { toWIBDate, wibDateToInstant } from "@shared/lib/date";
-import { kontenUpdateSchema } from "@shared/schemas";
+import type { HasilTempelLink } from "@shared/api-types";
+import { postingSama, tipeDariMime, tolakUbahStatus, type KontenTipe } from "@shared/konten";
+import { KONTEN_PER_HALAMAN, parseKontenQuery } from "@shared/konten-filter";
+import { tambahHari, toWIBDate, wibDateToInstant } from "@shared/lib/date";
+import { namaFolderKonten, namaFolderProduk } from "@shared/lib/drive";
+import {
+  kontenCreateSchema,
+  kontenFileTambahSchema,
+  kontenFileUpdateSchema,
+  kontenUpdateSchema,
+  postingSchema,
+  tempelLinkSchema,
+} from "@shared/schemas";
+import { MAX_CEK_LINKS, pecahLink, produkLinkAsli } from "@shared/shopee";
 import type { Db } from "../db/client";
-import { akun, konten } from "../db/schema";
-import { driveFile } from "../lib/drive";
-import { driveError, fileDiSampah, isGoogleThumbnailHost } from "../lib/drive-errors";
+import { akun, konten, kontenFile, kontenTag, linkProduk, posting } from "../db/schema";
+import { buatFolder, driveFile, driveFolder } from "../lib/drive";
 import { HttpError, parseId, parseJson } from "../lib/http";
+import { resolveShopeeLink } from "../lib/resolve-link";
 import type { AppEnv } from "../types";
 
+/*
+ * Konten v2 (SPEC.md §4). Date di baris DB menjadi ISO string saat dikirim sebagai JSON, sesuai tipe di
+ * shared/api-types.ts (KontenRingkas, KontenDetail, …).
+ */
 export const kontenRoutes = new Hono<AppEnv>();
-
-const { userId: _userId, ...kolomDasar } = getTableColumns(konten);
-/** Kolom konten untuk API (+ nama akun), dipakai juga oleh rute produk. */
-export const kolomKonten = { ...kolomDasar, akunNama: akun.namaAkun };
 
 export const kontenTidakAda = () => new HttpError(404, "konten_not_found", "Konten tidak ditemukan. Mungkin sudah dihapus.");
 
-/** Konten beserta nama akunnya. Filter user_id selalu ikut, digabung dengan kondisi tambahan. */
-export function selectKonten(db: Db, userId: number, where: SQL) {
-  return db
-    .select(kolomKonten)
+/**
+ * Subquery berkorelasi menulis tabel luar secara eksplisit: Drizzle tidak memberi nama tabel pada kolom
+ * query satu tabel, sehingga "id" polos bisa terikat ke kolom tabel di dalam subquery.
+ */
+const KONTEN_ID = sql.raw(`"konten"."id"`);
+const URUT_THUMB = sql.raw(`order by f.peran = 'jadi' desc, f.created_at, f.id limit 1`);
+
+const kolomRingkas = {
+  id: konten.id,
+  judul: konten.judul,
+  status: konten.status,
+  createdAt: konten.createdAt,
+  updatedAt: konten.updatedAt,
+  // Urutan tag tidak bermakna; diurutkan abjad supaya stabil.
+  tag: sql<string>`(select json_group_array(t.nama) from konten_tag t where t.konten_id = ${KONTEN_ID})`.mapWith((v: string) =>
+    (JSON.parse(v) as string[]).sort(),
+  ),
+  thumbId: sql<number | null>`(select f.id from konten_file f where f.konten_id = ${KONTEN_ID} ${URUT_THUMB})`,
+  thumbTipe: sql<KontenTipe | null>`(select f.tipe from konten_file f where f.konten_id = ${KONTEN_ID} ${URUT_THUMB})`,
+  jumlahFile: sql<number>`(select count(*) from konten_file f where f.konten_id = ${KONTEN_ID})`,
+  jumlahLink: sql<number>`(select count(*) from link_produk l where l.konten_id = ${KONTEN_ID})`,
+  postingTanggal: posting.tanggalPosting,
+  postingPlatform: posting.platform,
+  postingAkun: akun.namaAkun,
+};
+
+/** Konten untuk daftar/antrian (bentuk KontenRingkas setelah keRingkas), belum difilter: tambahkan .where() dengan user_id. */
+export const selectRingkas = (db: Db) =>
+  db
+    .select(kolomRingkas)
     .from(konten)
-    .leftJoin(akun, eq(akun.id, konten.akunId))
-    .where(and(eq(konten.userId, userId), where));
-}
+    .leftJoin(
+      posting,
+      eq(posting.id, sql`(select p.id from posting p where p.konten_id = ${KONTEN_ID} order by p.tanggal_posting desc, p.id desc limit 1)`),
+    )
+    .leftJoin(akun, eq(akun.id, posting.akunId));
 
-async function ambilFileId(db: Db, id: number, userId: number): Promise<string> {
-  const row = await db
-    .select({ fileId: konten.gdriveFileId })
-    .from(konten)
-    .where(and(eq(konten.id, id), eq(konten.userId, userId)))
-    .get();
-  if (!row) throw kontenTidakAda();
-  return row.fileId;
-}
-
-kontenRoutes.put("/:id", async (c) => {
-  const id = parseId(c.req.param("id"), kontenTidakAda);
-  const body = await parseJson(c, kontenUpdateSchema);
-  const db = c.get("db");
-  const userId = c.get("user").id;
-
-  if (body.akunId !== null) {
-    const milik = await db
-      .select({ id: akun.id })
-      .from(akun)
-      .where(and(eq(akun.id, body.akunId), eq(akun.userId, userId)))
-      .get();
-    if (!milik) throw new HttpError(400, "validation", "Akun tidak ditemukan. Pilih akun lain.");
-  }
-  // Diposting tanpa tanggal → hari ini (WIB).
-  const tanggal = body.tanggalPosting ?? (body.status === "diposting" ? toWIBDate() : null);
-
-  const updated = await db
-    .update(konten)
-    .set({ ...body, tanggalPosting: tanggal ? wibDateToInstant(tanggal) : null, updatedAt: new Date() })
-    .where(and(eq(konten.id, id), eq(konten.userId, userId)))
-    .returning({ id: konten.id })
-    .get();
-  if (!updated) throw kontenTidakAda();
-  const row = await selectKonten(db, userId, eq(konten.id, id)).get();
-  return c.json({ konten: row });
+type BarisRingkas = Awaited<ReturnType<ReturnType<typeof selectRingkas>["all"]>>[number];
+export const keRingkas = ({ thumbId, thumbTipe, postingTanggal, postingPlatform, postingAkun, ...k }: BarisRingkas) => ({
+  ...k,
+  thumb: thumbId === null ? null : { id: thumbId, tipe: thumbTipe! },
+  postingTerakhir: postingTanggal ? { tanggal: postingTanggal, platform: postingPlatform, akunNama: postingAkun } : null,
 });
 
-/** Hapus dari Laci saja; file di Google Drive tidak disentuh. */
+const { userId: _u1, folderLama: _f, ...kolomKonten } = getTableColumns(konten);
+const { userId: _u2, kontenId: _k1, ...kolomFile } = getTableColumns(kontenFile);
+const { userId: _u3, kontenId: _k2, ...kolomLinkDasar } = getTableColumns(linkProduk);
+const kolomLink = {
+  ...kolomLinkDasar,
+  dipakaiLain: sql<number>`(select count(distinct l2.konten_id) from link_produk l2 where l2.user_id = "link_produk"."user_id" and l2.item_id = "link_produk"."item_id" and l2.shop_id = "link_produk"."shop_id" and l2.konten_id != "link_produk"."konten_id")`,
+};
+
+const milikKonten = (id: number, userId: number) => and(eq(konten.id, id), eq(konten.userId, userId));
+
+async function ambilKonten(db: Db, id: number, userId: number) {
+  const row = await db.select().from(konten).where(milikKonten(id, userId)).get();
+  if (!row) throw kontenTidakAda();
+  return row;
+}
+
+/** Konten lengkap untuk halaman detail. */
+async function ambilDetail(db: Db, id: number, userId: number) {
+  const [[k], tag, file, link, riwayat] = await db.batch([
+    db.select(kolomKonten).from(konten).where(milikKonten(id, userId)),
+    db
+      .select({ nama: kontenTag.nama })
+      .from(kontenTag)
+      .where(and(eq(kontenTag.kontenId, id), eq(kontenTag.userId, userId)))
+      .orderBy(kontenTag.nama),
+    db
+      .select(kolomFile)
+      .from(kontenFile)
+      .where(and(eq(kontenFile.kontenId, id), eq(kontenFile.userId, userId)))
+      .orderBy(sql`${kontenFile.peran} = 'jadi' desc`, kontenFile.createdAt, kontenFile.id),
+    db
+      .select(kolomLink)
+      .from(linkProduk)
+      .where(and(eq(linkProduk.kontenId, id), eq(linkProduk.userId, userId)))
+      .orderBy(linkProduk.createdAt, linkProduk.id),
+    db
+      .select({
+        id: posting.id,
+        akunId: posting.akunId,
+        akunNama: akun.namaAkun,
+        platform: posting.platform,
+        tanggalPosting: posting.tanggalPosting,
+        createdAt: posting.createdAt,
+      })
+      .from(posting)
+      .leftJoin(akun, eq(akun.id, posting.akunId))
+      .where(and(eq(posting.kontenId, id), eq(posting.userId, userId)))
+      .orderBy(desc(posting.tanggalPosting), desc(posting.id)),
+  ]);
+  if (!k) throw kontenTidakAda();
+  return { ...k, tag: tag.map((t) => t.nama), file, link, posting: riwayat };
+}
+
+const detil = async (db: Db, id: number, userId: number) => ({ konten: await ambilDetail(db, id, userId) });
+
+/** Unix detik untuk dibandingkan dengan kolom timestamp di SQL mentah. */
+const unix = (tanggalWib: string) => Math.floor(wibDateToInstant(tanggalWib).getTime() / 1000);
+
+/* ---------- Konten ---------- */
+
+/** Daftar konten per halaman, terbaru dibuat dulu. Filter platform/akun/tanggal menyaring lewat catatan posting. */
+kontenRoutes.get("/", async (c) => {
+  const q = parseKontenQuery(c.req.query());
+  const db = c.get("db");
+  const milikUser = eq(konten.userId, c.get("user").id);
+  const syarat: SQL[] = [milikUser];
+  // shortcut: lower() SQLite hanya ASCII, jadi huruf besar non-latin di judul tidak cocok; ganti ke kolom judul_cari kalau perlu.
+  if (q.cari) syarat.push(sql`instr(lower(${konten.judul}), ${q.cari.toLowerCase()}) > 0`);
+  if (q.tag) syarat.push(sql`exists (select 1 from konten_tag t where t.konten_id = ${KONTEN_ID} and t.nama = ${q.tag})`);
+  if (q.status !== "semua") syarat.push(eq(konten.status, q.status));
+  const syaratPosting: SQL[] = [];
+  if (q.platform !== "semua") syaratPosting.push(sql`p.platform = ${q.platform}`);
+  if (q.akun) syaratPosting.push(sql`p.akun_id = ${q.akun}`);
+  if (q.dari) syaratPosting.push(sql`p.tanggal_posting >= ${unix(q.dari)}`);
+  if (q.sampai) syaratPosting.push(sql`p.tanggal_posting < ${unix(tambahHari(q.sampai, 1))}`);
+  if (syaratPosting.length) {
+    syarat.push(sql`exists (select 1 from posting p where p.konten_id = ${KONTEN_ID} and ${sql.join(syaratPosting, sql` and `)})`);
+  }
+  const where = and(...syarat);
+
+  const [rows, [cocok], [semua]] = await db.batch([
+    selectRingkas(db)
+      .where(where)
+      .orderBy(desc(konten.createdAt), desc(konten.id))
+      .limit(KONTEN_PER_HALAMAN)
+      .offset((q.halaman - 1) * KONTEN_PER_HALAMAN),
+    db.select({ n: count() }).from(konten).where(where),
+    db.select({ n: count() }).from(konten).where(milikUser),
+  ]);
+  return c.json({ konten: rows.map(keRingkas), total: cocok?.n ?? 0, totalSemua: semua?.n ?? 0, perHalaman: KONTEN_PER_HALAMAN });
+});
+
+kontenRoutes.post("/", async (c) => {
+  const { judul, tag } = await parseJson(c, kontenCreateSchema);
+  const db = c.get("db");
+  const userId = c.get("user").id;
+  const { id } = (await db.insert(konten).values({ userId, judul }).returning({ id: konten.id }).get())!;
+  if (tag.length) {
+    const queries = tag.map((nama) => db.insert(kontenTag).values({ kontenId: id, userId, nama }));
+    await db.batch(queries as [(typeof queries)[number], ...typeof queries]);
+  }
+  return c.json(await detil(db, id, userId), 201);
+});
+
+kontenRoutes.get("/:id", async (c) => c.json(await detil(c.get("db"), parseId(c.req.param("id"), kontenTidakAda), c.get("user").id)));
+
+/** Ubah judul, status (draft/siap), caption, hashtag, dan tag (diganti seluruhnya). */
+kontenRoutes.put("/:id", async (c) => {
+  const id = parseId(c.req.param("id"), kontenTidakAda);
+  const { tag, ...body } = await parseJson(c, kontenUpdateSchema);
+  const db = c.get("db");
+  const userId = c.get("user").id;
+  const [[k], [p]] = await db.batch([
+    db.select({ id: konten.id }).from(konten).where(milikKonten(id, userId)),
+    db
+      .select({ n: count() })
+      .from(posting)
+      .where(and(eq(posting.kontenId, id), eq(posting.userId, userId))),
+  ]);
+  if (!k) throw kontenTidakAda();
+  const tolak = tolakUbahStatus(body.status, (p?.n ?? 0) > 0);
+  if (tolak) throw new HttpError(400, "validation", tolak);
+
+  await db.batch([
+    db
+      .update(konten)
+      .set({ ...body, updatedAt: new Date() })
+      .where(milikKonten(id, userId)),
+    db.delete(kontenTag).where(and(eq(kontenTag.kontenId, id), eq(kontenTag.userId, userId))),
+    ...tag.map((nama) => db.insert(kontenTag).values({ kontenId: id, userId, nama })),
+  ]);
+  return c.json(await detil(db, id, userId));
+});
+
+/** File, tag, link, dan posting ikut terhapus lewat foreign key. File di Google Drive tidak disentuh. */
 kontenRoutes.delete("/:id", async (c) => {
   const row = await c
     .get("db")
     .delete(konten)
-    .where(and(eq(konten.id, parseId(c.req.param("id"), kontenTidakAda)), eq(konten.userId, c.get("user").id)))
+    .where(milikKonten(parseId(c.req.param("id"), kontenTidakAda), c.get("user").id))
     .returning({ id: konten.id })
     .get();
   if (!row) throw kontenTidakAda();
   return c.json({ ok: true });
 });
 
+/* ---------- Folder & file Drive ---------- */
+
 /**
- * Thumbnail dari Drive, di-proxy dengan token pengguna. thumbnailLink berumur pendek, jadi tidak disimpan;
- * browser boleh menyimpan gambarnya 5 menit. ?s=l untuk ukuran besar (pratinjau foto).
+ * Folder tujuan upload: Laci/<YYYY-MM> <judul> (konten hasil migrasi v1: Laci/<nama produk>), ?peran=mentah untuk
+ * subfolder mentah/. ID folder disimpan, jadi mengganti judul tidak memecah folder.
+ * shortcut: dua upload pertama yang mulai bersamaan bisa membuat dua folder (yang tersimpan menang); kunci di DB kalau itu terjadi.
  */
-kontenRoutes.get("/:id/thumbnail", async (c) => {
+kontenRoutes.post("/:id/folder", async (c) => {
   const db = c.get("db");
-  const fileId = await ambilFileId(db, parseId(c.req.param("id"), kontenTidakAda), c.get("user").id);
-  const { accessToken, data } = await driveFile<{ thumbnailLink?: string }>(c.env, db, c.get("user").id, fileId, "thumbnailLink");
-  if (!data.thumbnailLink || !isGoogleThumbnailHost(data.thumbnailLink)) {
-    throw new HttpError(404, "no_thumbnail", "File ini belum punya thumbnail.");
+  const userId = c.get("user").id;
+  const k = await ambilKonten(db, parseId(c.req.param("id"), kontenTidakAda), userId);
+
+  let folderId = k.gdriveFolderId;
+  if (folderId) {
+    // Folder yang dihapus atau dibuang ke Sampah dibuat ulang: upload ke sana akan hilang saat Sampah dikosongkan.
+    const masihAda = await driveFile<{ trashed?: boolean }>(c.env, db, userId, folderId, "trashed").then(
+      (r) => !r.data.trashed,
+      (e: unknown) => {
+        if (e instanceof HttpError && e.code === "drive_not_found") return false;
+        throw e;
+      },
+    );
+    if (!masihAda) folderId = null;
   }
-  const size = c.req.query("s") === "l" ? 1200 : 400;
-  const img = await fetch(data.thumbnailLink.replace(/=s\d+$/, `=s${size}`), {
-    headers: { Authorization: `Bearer ${accessToken}` },
-  }).catch(() => null);
-  if (!img?.ok || !img.body) throw driveError(img?.status ?? 0);
-  return new Response(img.body, {
-    headers: {
-      "Content-Type": img.headers.get("Content-Type") ?? "image/jpeg",
-      "Cache-Control": "private, max-age=300",
-    },
-  });
+  if (!folderId) {
+    const root = await driveFolder(c.env, db, userId, "Laci", "root");
+    folderId = k.folderLama
+      ? // shortcut: folder v1 dicari lewat nama produk = judul; kalau judul sudah diganti sebelum upload pertama, dibuat folder baru.
+        await driveFolder(c.env, db, userId, namaFolderProduk(k.judul), root)
+      : await buatFolder(c.env, db, userId, namaFolderKonten(k.judul, k.createdAt), root);
+    await db.update(konten).set({ gdriveFolderId: folderId }).where(milikKonten(k.id, userId));
+  }
+  if (c.req.query("peran") === "mentah") folderId = await driveFolder(c.env, db, userId, "mentah", folderId);
+  return c.json({ folderId });
 });
 
-/** Cek file masih bisa dibuka (dipakai dialog konten untuk menampilkan error ramah) + link ke Drive. */
-kontenRoutes.get("/:id/drive", async (c) => {
+/** Catat file hasil upload / pilihan Google Picker. File yang sudah tercatat di konten ini dilewati. */
+kontenRoutes.post("/:id/file", async (c) => {
   const db = c.get("db");
-  const fileId = await ambilFileId(db, parseId(c.req.param("id"), kontenTidakAda), c.get("user").id);
-  const { data } = await driveFile<{ trashed?: boolean; webViewLink?: string }>(c.env, db, c.get("user").id, fileId, "trashed,webViewLink");
-  if (data.trashed) throw fileDiSampah();
-  return c.json({ webViewLink: data.webViewLink ?? `https://drive.google.com/file/d/${fileId}/view` });
+  const userId = c.get("user").id;
+  const id = parseId(c.req.param("id"), kontenTidakAda);
+  const { peran, files } = await parseJson(c, kontenFileTambahSchema);
+  await ambilKonten(db, id, userId);
+  const [, ...hasil] = await db.batch([
+    db.update(konten).set({ updatedAt: new Date() }).where(milikKonten(id, userId)),
+    ...files.map((f) =>
+      db
+        .insert(kontenFile)
+        .values({ ...f, userId, kontenId: id, peran, tipe: tipeDariMime(f.mimeType)! })
+        .onConflictDoNothing()
+        .returning({ id: kontenFile.id }),
+    ),
+  ]);
+  return c.json({ ditambah: hasil.flat().length }, 201);
+});
+
+const fileTidakAda = () => new HttpError(404, "file_not_found", "File tidak ditemukan di konten ini. Mungkin sudah dilepas.");
+const milikFile = (p: { id: string; fileId: string }, userId: number) =>
+  and(eq(kontenFile.id, parseId(p.fileId, fileTidakAda)), eq(kontenFile.kontenId, parseId(p.id, kontenTidakAda)), eq(kontenFile.userId, userId));
+
+kontenRoutes.patch("/:id/file/:fileId", async (c) => {
+  const { peran } = await parseJson(c, kontenFileUpdateSchema);
+  const row = await c
+    .get("db")
+    .update(kontenFile)
+    .set({ peran })
+    .where(milikFile(c.req.param(), c.get("user").id))
+    .returning(kolomFile)
+    .get();
+  if (!row) throw fileTidakAda();
+  return c.json({ file: row });
+});
+
+/** Lepas file dari konten; file di Google Drive tidak disentuh. */
+kontenRoutes.delete("/:id/file/:fileId", async (c) => {
+  const row = await c
+    .get("db")
+    .delete(kontenFile)
+    .where(milikFile(c.req.param(), c.get("user").id))
+    .returning({ id: kontenFile.id })
+    .get();
+  if (!row) throw fileTidakAda();
+  return c.json({ ok: true });
+});
+
+/* ---------- Link produk ---------- */
+
+/**
+ * Tempel link (satu per baris) ke konten. Link di-resolve seperti v1; yang tidak valid dikembalikan dengan
+ * alasannya, yang valid disimpan, produk yang sudah tertempel di konten ini dilewati.
+ */
+async function tempelLink(db: Db, userId: number, kontenId: number, links: string[]): Promise<HasilTempelLink> {
+  if (links.length > MAX_CEK_LINKS) {
+    throw new HttpError(400, "validation", `Maksimal ${MAX_CEK_LINKS} link sekali tempel (kamu menempel ${links.length})`);
+  }
+  const resolved = await Promise.all(links.map((l) => resolveShopeeLink(l)));
+  const tidakValid: HasilTempelLink["tidakValid"] = [];
+  const valid = new Map<string, { link: string; shopId: string; itemId: string }>();
+  links.forEach((link, i) => {
+    const r = resolved[i]!;
+    if (!r.ok) tidakValid.push({ link, alasan: r.alasan });
+    else if (!valid.has(`${r.shopId}.${r.itemId}`)) valid.set(`${r.shopId}.${r.itemId}`, { link, shopId: r.shopId, itemId: r.itemId });
+  });
+
+  const queries = [...valid.values()].map((v) =>
+    db
+      .insert(linkProduk)
+      .values({ ...v, userId, kontenId, linkAsli: produkLinkAsli(v) })
+      .onConflictDoNothing()
+      .returning({ id: linkProduk.id }),
+  );
+  const ids = queries.length ? (await db.batch(queries as [(typeof queries)[number], ...typeof queries])).flat().map((r) => r.id) : [];
+  const ditambah = ids.length
+    ? await db
+        .select(kolomLink)
+        .from(linkProduk)
+        .where(and(eq(linkProduk.userId, userId), inArray(linkProduk.id, ids)))
+        .orderBy(linkProduk.id)
+    : [];
+  return { ditambah: ditambah as unknown as HasilTempelLink["ditambah"], dilewati: valid.size - ids.length, tidakValid };
+}
+
+kontenRoutes.post("/:id/link", async (c) => {
+  const db = c.get("db");
+  const userId = c.get("user").id;
+  const id = parseId(c.req.param("id"), kontenTidakAda);
+  const links = pecahLink((await parseJson(c, tempelLinkSchema)).teks);
+  if (links.length === 0) throw new HttpError(400, "validation", "Tempel minimal satu link Shopee");
+  await ambilKonten(db, id, userId);
+  const hasil = await tempelLink(db, userId, id, links);
+  return c.json(hasil, hasil.ditambah.length ? 201 : 200);
+});
+
+kontenRoutes.delete("/:id/link/:linkId", async (c) => {
+  const linkTidakAda = () => new HttpError(404, "link_not_found", "Link tidak ditemukan di konten ini. Mungkin sudah dihapus.");
+  const row = await c
+    .get("db")
+    .delete(linkProduk)
+    .where(
+      and(
+        eq(linkProduk.id, parseId(c.req.param("linkId"), linkTidakAda)),
+        eq(linkProduk.kontenId, parseId(c.req.param("id"), kontenTidakAda)),
+        eq(linkProduk.userId, c.get("user").id),
+      ),
+    )
+    .returning({ id: linkProduk.id })
+    .get();
+  if (!row) throw linkTidakAda();
+  return c.json({ ok: true });
+});
+
+/* ---------- Posting ---------- */
+
+/**
+ * Catat posting (akun/platform/tanggal), opsional sekaligus tempel link produk. Status konten jadi "diposting".
+ * Posting dengan akun, platform, dan tanggal yang sama dengan catatan lama digabung, tidak dicatat dua kali.
+ */
+kontenRoutes.post("/:id/posting", async (c) => {
+  const db = c.get("db");
+  const userId = c.get("user").id;
+  const id = parseId(c.req.param("id"), kontenTidakAda);
+  const body = await parseJson(c, postingSchema);
+  const links = pecahLink(body.teksLink);
+  await ambilKonten(db, id, userId);
+
+  let platform = body.platform;
+  if (body.akunId !== null) {
+    const a = await db
+      .select({ platform: akun.platform })
+      .from(akun)
+      .where(and(eq(akun.id, body.akunId), eq(akun.userId, userId)))
+      .get();
+    if (!a) throw new HttpError(400, "validation", "Akun tidak ditemukan. Pilih akun lain.");
+    platform = a.platform;
+  }
+  if (!platform) throw new HttpError(400, "validation", "Pilih akun atau platform tempat konten ini diposting");
+  const baru = { akunId: body.akunId, platform, tanggalPosting: wibDateToInstant(body.tanggalPosting ?? toWIBDate()) };
+
+  // Link dulu: kalau ditolak (kebanyakan), posting belum tercatat dan pengguna tinggal mengulang.
+  const link = links.length ? await tempelLink(db, userId, id, links) : null;
+  const lama = await db
+    .select({ akunId: posting.akunId, platform: posting.platform, tanggalPosting: posting.tanggalPosting })
+    .from(posting)
+    .where(and(eq(posting.kontenId, id), eq(posting.userId, userId)));
+  const digabung = lama.some((p) => postingSama(p, baru));
+  if (!digabung) {
+    await db.batch([
+      db.insert(posting).values({ ...baru, userId, kontenId: id }),
+      db.update(konten).set({ status: "diposting", updatedAt: new Date() }).where(milikKonten(id, userId)),
+    ]);
+  }
+  return c.json({ ...(await detil(db, id, userId)), digabung, link }, digabung ? 200 : 201);
+});
+
+/** Hapus catatan posting. Kalau tidak ada posting tersisa, konten kembali "siap". */
+kontenRoutes.delete("/:id/posting/:postingId", async (c) => {
+  const db = c.get("db");
+  const userId = c.get("user").id;
+  const id = parseId(c.req.param("id"), kontenTidakAda);
+  const postingTidakAda = () => new HttpError(404, "posting_not_found", "Catatan posting tidak ditemukan. Mungkin sudah dihapus.");
+  const postingId = parseId(c.req.param("postingId"), postingTidakAda);
+  const [hapus] = await db.batch([
+    db
+      .delete(posting)
+      .where(and(eq(posting.id, postingId), eq(posting.kontenId, id), eq(posting.userId, userId)))
+      .returning({ id: posting.id }),
+    db
+      .update(konten)
+      .set({ status: "siap", updatedAt: new Date() })
+      .where(
+        and(milikKonten(id, userId), eq(konten.status, "diposting"), sql`not exists (select 1 from posting p where p.konten_id = ${KONTEN_ID})`),
+      ),
+  ]);
+  if (!hapus.length) throw postingTidakAda();
+  return c.json(await detil(db, id, userId));
 });

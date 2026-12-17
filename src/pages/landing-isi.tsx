@@ -163,7 +163,7 @@ function TileContoh({
       )}
     >
       <KontenThumb
-        kontenId={null}
+        fileId={null}
         alt={`Video contoh, ${akun}`}
         fallbackIcon={Film}
         className="size-full"
@@ -218,7 +218,7 @@ const LANGKAH: { judul: string; isi: string; ui: ReactNode }[] = [
     ui: (
       <div className="surface-card flex items-center gap-4 p-4">
         <KontenThumb
-          kontenId={null}
+          fileId={null}
           alt=""
           fallbackIcon={Film}
           className="aspect-9/16 w-14 shrink-0 rounded-lg [&_svg]:size-5"
@@ -325,7 +325,7 @@ function harianContoh() {
   };
 }
 
-const TEMPLATE = "{nama_produk} cuma {harga}! Cek di sini: {link}";
+const TEMPLATE = "{judul}! Cek di sini: {daftar_link}";
 
 function Blok({
   judul,
@@ -414,7 +414,7 @@ function Fitur() {
             ].map(([nama, akun]) => (
               <li key={nama} className="flex min-w-0 flex-col gap-2">
                 <KontenThumb
-                  kontenId={null}
+                  fileId={null}
                   alt={`Video ${nama}`}
                   fallbackIcon={Film}
                   className="aspect-9/16 w-full rounded-xl"
@@ -440,7 +440,7 @@ function Fitur() {
 
         <Blok
           judul="Template caption"
-          isi="Simpan template sekali. Nama produk, harga, dan link terisi dari data produk."
+          isi="Simpan template sekali. Judul, tag, dan link produk terisi dari data konten."
           className="surface-card md:col-span-4"
         >
           <div className="grid gap-3 text-sm md:grid-cols-2">
@@ -448,12 +448,7 @@ function Fitur() {
               {TEMPLATE}
             </p>
             <p className="rounded-xl bg-tint px-3 py-2.5 leading-relaxed wrap-break-word text-tint-foreground">
-              {isiTemplate(TEMPLATE, {
-                nama: PRODUK_CONTOH.nama,
-                harga: 45000,
-                linkAffiliate: "https://s.shopee.co.id/3fKq9xTb",
-                linkAsli: "",
-              })}
+              {isiTemplate(TEMPLATE, { judul: PRODUK_CONTOH.nama, tag: [], link: ["https://s.shopee.co.id/3fKq9xTb"] })}
             </p>
           </div>
         </Blok>

@@ -71,9 +71,14 @@ export const router = createBrowserRouter([
         ),
         children: [
           { path: "/beranda", lazy: page(() => import("@/pages/beranda"), (m) => m.BerandaPage) },
-          { path: "/cek-link", lazy: page(() => import("@/pages/cek-link"), (m) => m.CekLinkPage) },
-          { path: "/produk", lazy: page(() => import("@/pages/produk"), (m) => m.ProdukPage) },
-          { path: "/produk/:id", lazy: page(() => import("@/pages/produk-detail"), (m) => m.ProdukDetailPage) },
+          { path: "/konten", lazy: page(() => import("@/pages/konten"), (m) => m.KontenPage) },
+          { path: "/konten/baru", lazy: page(() => import("@/pages/konten-baru"), (m) => m.KontenBaruPage) },
+          { path: "/konten/:id", lazy: page(() => import("@/pages/konten-detail"), (m) => m.KontenDetailPage) },
+          { path: "/cari", lazy: page(() => import("@/pages/cari-link"), (m) => m.CariLinkPage) },
+          // Rute v1: migrasi v2 mempertahankan id produk sebagai id konten, jadi bookmark detail tetap sampai.
+          { path: "/produk", loader: () => redirect("/konten") },
+          { path: "/produk/:id", loader: ({ params }) => redirect(`/konten/${params.id}`) },
+          { path: "/cek-link", loader: ({ request }) => redirect(`/cari${new URL(request.url).search}`) },
           { path: "/pengaturan", lazy: page(() => import("@/pages/pengaturan"), (m) => m.PengaturanPage) },
           // Nama lama halaman Pengaturan; bookmark dan PWA yang sudah terpasang tetap sampai.
           { path: "/lainnya", loader: () => redirect("/pengaturan") },

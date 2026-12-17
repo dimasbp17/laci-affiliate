@@ -1,18 +1,18 @@
 import { describe, expect, it } from "vitest";
 import { isiTemplate } from "./template.ts";
 
-const p = { nama: "Kaos Polos", harga: 45000, linkAffiliate: "https://s.shopee.co.id/abc", linkAsli: "https://shopee.co.id/product/1/2" };
+const k = { judul: "Review lampu tidur", tag: ["lampu", "kamar tidur"], link: ["https://s.shopee.co.id/a", "https://s.shopee.co.id/b"] };
 
 describe("isiTemplate", () => {
   it("isi semua placeholder, berulang juga", () => {
-    expect(isiTemplate("{nama_produk} cuma {harga}! {nama_produk} → {link}", p)).toBe(
-      "Kaos Polos cuma Rp45.000! Kaos Polos → https://s.shopee.co.id/abc",
+    expect(isiTemplate("{judul}! {tag}\n{daftar_link}\n{judul}", k)).toBe(
+      "Review lampu tidur! #lampu #kamartidur\nhttps://s.shopee.co.id/a\nhttps://s.shopee.co.id/b\nReview lampu tidur",
     );
   });
-  it("tanpa link affiliate pakai link Shopee; tanpa harga jadi kosong", () => {
-    expect(isiTemplate("{harga}|{link}", { ...p, harga: null, linkAffiliate: null })).toBe("|https://shopee.co.id/product/1/2");
+  it("tanpa tag dan link jadi kosong", () => {
+    expect(isiTemplate("[{tag}|{daftar_link}]", { ...k, tag: [], link: [] })).toBe("[|]");
   });
-  it("placeholder tak dikenal dibiarkan", () => {
-    expect(isiTemplate("{diskon}", p)).toBe("{diskon}");
+  it("placeholder tak dikenal dan placeholder v1 dibiarkan", () => {
+    expect(isiTemplate("{diskon} {harga}", k)).toBe("{diskon} {harga}");
   });
 });

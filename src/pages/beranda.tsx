@@ -1,22 +1,21 @@
-import { ClipboardPaste, Film, ImageIcon, Link2, Package, Plus } from "lucide-react";
+import { Clapperboard, ClipboardPaste, Film, ImageIcon, Link2, Plus } from "lucide-react";
 import { useState, type ClipboardEvent, type CSSProperties, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router";
 import { toast } from "sonner";
-import type { Dashboard, KontenSiap } from "@shared/api-types";
+import type { Dashboard, KontenRingkas } from "@shared/api-types";
 import { KONTEN_STATUS, type KontenStatus } from "@shared/konten";
 import { formatNumber } from "@shared/lib/money";
 import { HeatmapPosting } from "@/components/heatmap-posting";
 import { DrawerLabel, drawerActionClass, drawerMetaClass } from "@/components/drawer-label";
+import { KontenKartu } from "@/components/konten-daftar";
 import { KontenThumb } from "@/components/konten-thumb";
 import { PageHeader } from "@/components/page-header";
-import { ProdukCard } from "@/components/produk-card";
 import { EmptyState, ErrorState } from "@/components/states";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useMe } from "@/lib/auth";
 import { useDashboard } from "@/lib/konten";
-import { useProdukList } from "@/lib/produk";
 import { cn } from "@/lib/utils";
 
 const jamWIB = () => Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Jakarta", hour: "numeric", hourCycle: "h23" }).format(new Date()));
@@ -42,8 +41,20 @@ export function BerandaPage() {
         <BerandaSkeleton />
       ) : q.isError ? (
         <ErrorState error={q.error} onRetry={() => q.refetch()} />
-      ) : q.data.jumlahProduk === 0 ? (
-        <EmptyState icon={Package} title="Laci masih kosong" description="Tempel link Shopee di atas untuk menyimpan produk pertamamu." />
+      ) : q.data.jumlahKonten === 0 ? (
+        <EmptyState
+          icon={Clapperboard}
+          title="Laci masih kosong"
+          description="Satu konten = satu video. Simpan file, link produk, dan catatan posting-nya di sini."
+          action={
+            <Button asChild variant="outline">
+              <Link to="/konten/baru">
+                <Plus aria-hidden="true" />
+                Buat konten
+              </Link>
+            </Button>
+          }
+        />
       ) : (
         <>
           <AntrianPosting siap={q.data.siap} />
@@ -51,24 +62,24 @@ export function BerandaPage() {
             <Ringkasan d={q.data} className="lg:col-span-3" />
             <KalenderPosting d={q.data} className="lg:col-span-2" />
           </div>
-          <ProdukTerbaru />
+          <DraftTerbaru draft={q.data.draft} />
         </>
       )}
     </>
   );
 }
 
-/** Hero: satu-satunya panel tint di Beranda. Menempel banyak link langsung membuka halaman Cek link. */
+/** Hero: satu-satunya panel tint di Beranda. Menempel banyak link langsung membuka halaman Cari link. */
 function PanelCekLink() {
   const navigate = useNavigate();
   const [teks, setTeks] = useState("");
-  const buka = (t: string) => t.trim() && navigate("/cek-link", { state: { teks: t } });
+  const buka = (t: string) => t.trim() && navigate("/cari", { state: { teks: t } });
   // Firefox lama dan konteks tidak aman tidak punya readText: tombol Tempel disembunyikan.
   const bisaBacaClipboard = typeof navigator !== "undefined" && typeof navigator.clipboard?.readText === "function";
 
   function tempel(e: ClipboardEvent<HTMLInputElement>) {
     const t = e.clipboardData.getData("text");
-    // Input satu baris membuang baris baru; banyak link → langsung ke Cek link dengan teks utuh.
+    // Input satu baris membuang baris baru; banyak link → langsung ke Cari link dengan teks utuh.
     if (/\r?\n/.test(t.trim())) {
       e.preventDefault();
       buka(t);
@@ -93,10 +104,10 @@ function PanelCekLink() {
     >
       <div className="flex min-w-0 flex-col gap-4 md:gap-5">
         <DrawerLabel nomor={1} id="cek-link-label">
-          Cek link
+          Cari link
         </DrawerLabel>
         <p className="max-w-xl font-display text-xl leading-snug font-semibold tracking-tight text-balance md:text-2xl">
-          Tempel link Shopee, Laci kasih tahu kalau produknya pernah kamu buat.
+          Tempel link Shopee, Laci kasih tahu video mana saja yang pernah menempel produk itu.
         </p>
         <form
           className="flex flex-col gap-2 rounded-2xl bg-card p-1.5 shadow-sm ring-1 ring-primary/15 sm:flex-row sm:items-center"
@@ -121,11 +132,11 @@ function PanelCekLink() {
             {bisaBacaClipboard && (
               <Button type="button" variant="ghost" onClick={tempelDanCek} className="h-11 text-foreground md:h-11">
                 <ClipboardPaste aria-hidden="true" />
-                Tempel & cek
+                Tempel & cari
               </Button>
             )}
             <Button type="submit" className="h-11 px-6 md:h-11">
-              Cek
+              Cari
             </Button>
           </div>
         </form>
@@ -174,7 +185,7 @@ function LemariLaci() {
   );
 }
 
-function AntrianPosting({ siap }: { siap: KontenSiap[] }) {
+function AntrianPosting({ siap }: { siap: KontenRingkas[] }) {
   return (
     <section aria-labelledby="antrian-label" className="flex flex-col gap-4">
       <DrawerLabel
@@ -192,9 +203,9 @@ function AntrianPosting({ siap }: { siap: KontenSiap[] }) {
         <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-sm text-muted-foreground">Belum ada konten yang siap diposting.</p>
           <Button asChild variant="outline">
-            <Link to="/produk">
+            <Link to="/konten/baru">
               <Plus aria-hidden="true" />
-              Tambah konten
+              Buat konten
             </Link>
           </Button>
         </div>
@@ -203,19 +214,18 @@ function AntrianPosting({ siap }: { siap: KontenSiap[] }) {
           {siap.map((k) => (
             <li key={k.id} className="w-32 shrink-0 snap-start md:w-40">
               <Link
-                to={`/produk/${k.produkId}`}
+                to={`/konten/${k.id}`}
                 className="group flex flex-col gap-2 rounded-xl outline-none focus-visible:ring-3 focus-visible:ring-ring"
               >
                 <KontenThumb
-                  kontenId={k.id}
-                  alt={`${k.tipe === "video" ? "Video" : "Foto"} ${k.produkNama}`}
-                  fallbackIcon={k.tipe === "video" ? Film : ImageIcon}
-                  label={k.namaFile}
+                  fileId={k.thumb?.id ?? null}
+                  alt=""
+                  fallbackIcon={k.thumb?.tipe === "foto" ? ImageIcon : Film}
                   className="aspect-9/16 w-full rounded-xl transition-transform duration-150 group-hover:-translate-y-px"
                 />
                 <span className="flex min-w-0 flex-col">
-                  <span className="truncate text-sm font-medium">{k.produkNama}</span>
-                  <span className="truncate text-xs text-muted-foreground">{k.akunNama ?? "Belum pilih akun"}</span>
+                  <span className="truncate text-sm font-medium">{k.judul}</span>
+                  <span className="truncate text-xs text-muted-foreground">{k.tag.length ? k.tag.join(" · ") : `${k.jumlahLink} link produk`}</span>
                 </span>
               </Link>
             </li>
@@ -241,7 +251,7 @@ const SEGMEN: Record<KontenStatus, { label: string; className: string }> = {
 function Ringkasan({ d, className }: { d: Dashboard; className?: string }) {
   const total = KONTEN_STATUS.reduce((n, s) => n + d.konten[s], 0);
   const angka: [string, number, string][] = [
-    ["Produk", d.jumlahProduk, d.produkMingguIni ? `+${formatNumber(d.produkMingguIni)} minggu ini` : "belum ada yang baru minggu ini"],
+    ["Konten", d.jumlahKonten, d.kontenMingguIni ? `+${formatNumber(d.kontenMingguIni)} minggu ini` : "belum ada yang baru minggu ini"],
     ["Diposting minggu ini", d.minggu.ini, selisih(d.minggu.ini, d.minggu.lalu, "minggu lalu")],
     ["Diposting bulan ini", d.bulan.ini, selisih(d.bulan.ini, d.bulan.lalu, "bulan lalu")],
   ];
@@ -296,27 +306,25 @@ function KalenderPosting({ d, className }: { d: Dashboard; className?: string })
   );
 }
 
-function ProdukTerbaru() {
-  const q = useProdukList();
-  const list = q.data?.produk.slice(0, 4) ?? [];
-  if (list.length === 0) return null;
+function DraftTerbaru({ draft }: { draft: KontenRingkas[] }) {
+  if (draft.length === 0) return null;
   return (
-    <section aria-labelledby="produk-terbaru-label" className="flex flex-col gap-4">
+    <section aria-labelledby="draft-label" className="flex flex-col gap-4">
       <DrawerLabel
         nomor={5}
-        id="produk-terbaru-label"
+        id="draft-label"
         action={
-          <Link to="/produk" className={drawerActionClass}>
-            Semua produk
+          <Link to="/konten?status=draft" className={drawerActionClass}>
+            Semua draft
           </Link>
         }
       >
-        Produk terbaru
+        Draft terbaru
       </DrawerLabel>
-      <ul className="grid gap-4 md:grid-cols-2">
-        {list.map((p) => (
-          <li key={p.id}>
-            <ProdukCard produk={p} />
+      <ul className="grid grid-cols-2 gap-x-3 gap-y-6 md:grid-cols-3 lg:grid-cols-6">
+        {draft.map((k) => (
+          <li key={k.id}>
+            <KontenKartu konten={k} />
           </li>
         ))}
       </ul>

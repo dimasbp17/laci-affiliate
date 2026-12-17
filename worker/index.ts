@@ -9,8 +9,10 @@ import { akunRoutes } from "./routes/akun";
 import { authRoutes } from "./routes/auth";
 import { dashboardRoutes } from "./routes/dashboard";
 import { googleRoutes } from "./routes/google";
+import { cariLinkRoutes } from "./routes/cari-link";
 import { kontenRoutes } from "./routes/konten";
-import { produkRoutes } from "./routes/produk";
+import { kontenFileRoutes } from "./routes/konten-file";
+import { tagRoutes } from "./routes/tag";
 import { templateRoutes } from "./routes/template";
 import type { AppEnv } from "./types";
 
@@ -51,8 +53,10 @@ app.get("/health", async (c) => {
 
 app.route("/auth", authRoutes);
 app.route("/google", googleRoutes);
-app.route("/produk", produkRoutes);
 app.route("/konten", kontenRoutes);
+app.route("/konten-file", kontenFileRoutes);
+app.route("/cari-link", cariLinkRoutes);
+app.route("/tag", tagRoutes);
 app.route("/akun", akunRoutes);
 app.route("/template", templateRoutes);
 app.route("/dashboard", dashboardRoutes);

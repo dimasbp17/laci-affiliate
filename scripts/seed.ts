@@ -3,7 +3,7 @@
  *
  * - Selalu `--local`; menolak jalan kalau ada argumen/ENV yang mengarah ke remote.
  * - Butuh akun: login sekali di `pnpm dev` dulu. Data contoh dipasang ke akun pertama (users.id terkecil).
- * - Menghapus lalu mengisi ulang produk, konten, akun posting, dan template caption milik pengguna itu.
+ * - Menghapus lalu mengisi ulang konten (beserta file, tag, link, posting), akun posting, dan template caption milik pengguna itu.
  *   Pengguna, sesi, dan token Google tidak disentuh. ID file Drive konten contoh palsu (thumbnail tidak muncul).
  *
  * Dijalankan langsung dengan Node (type stripping bawaan Node ≥ 23.6).
@@ -39,88 +39,150 @@ const lit = (v: string | number | null) => (v === null ? "NULL" : typeof v === "
 const now = Math.floor(Date.now() / 1000);
 const DAY = 86_400;
 
-// [shop_id, item_id, nama, harga, kategori, link_affiliate, catatan, umur (hari)]
-const PRODUK: [string, string, string, number | null, string | null, string | null, string | null, number][] = [
-  ["100001", "2000000001", "Kaos Polos Cotton Combed 30s Unisex", 45_000, "Fashion", "https://s.shopee.co.id/contoh1", null, 1],
-  ["100001", "2000000002", "Hoodie Oversize Fleece Tebal", 129_000, "Fashion", null, "Warna favorit: abu", 3],
-  ["100002", "2000000003", "Botol Minum 1 Liter Motivasi Anti Bocor", 35_000, "Rumah tangga", "https://s.shopee.co.id/contoh3", null, 5],
-  ["100003", "2000000004", "Serum Niacinamide 10% Brightening 20ml", 59_000, "Kecantikan", null, null, 9],
-  ["100003", "2000000005", "Sunscreen SPF 50 PA++++ Ringan", 72_500, "Kecantikan", "https://s.shopee.co.id/contoh5", "Sampel dari brand", 14],
-  ["100004", "2000000006", "Lampu Tidur LED Sensor Gerak", 27_000, null, null, null, 21],
-  ["100005", "2000000007", "Tas Selempang Kanvas Pria Wanita", 89_000, "Fashion", null, null, 40],
-  ["100006", "2000000008", "Rak Bumbu Dapur Putar 2 Susun", null, "Rumah tangga", null, null, 60],
-];
-
 const AKUN: [string, string][] = [
   ["@laci.review", "tiktok"],
   ["Laci Review", "shopee_video"],
   ["@laci.id", "instagram"],
 ];
 
-// [item_id produk, nama akun | null, tipe, status, umur posting (hari) | null, caption]
-const KONTEN: [string, string | null, "video" | "foto", "draft" | "siap" | "diposting", number | null, string | null][] = [
-  ["2000000001", "@laci.review", "video", "diposting", 0, "Kaos adem buat harian, bahannya tebal tapi tetap nyaman."],
-  ["2000000001", "Laci Review", "video", "diposting", 2, "Review jujur kaos polos 45 ribuan."],
-  ["2000000001", null, "foto", "draft", null, null],
-  ["2000000002", "@laci.review", "video", "siap", null, "Hoodie oversize paling empuk yang pernah aku coba."],
-  ["2000000003", "@laci.id", "foto", "diposting", 4, "Botol minum anti bocor, cocok buat kerja."],
-  ["2000000004", "@laci.review", "video", "siap", null, "Serum niacinamide 2 minggu pemakaian."],
-  ["2000000005", "Laci Review", "video", "diposting", 12, null],
+type Contoh = {
+  judul: string;
+  tag: string[];
+  status: "draft" | "siap" | "diposting";
+  umur: number;
+  caption?: string;
+  /** [tipe, peran] */
+  file: ["video" | "foto", "jadi" | "mentah"][];
+  /** [shop_id, item_id, nama | null] */
+  link: [string, string, string | null][];
+  /** [nama akun, umur posting (hari)] — wajib ada kalau status diposting */
+  posting: [string, number][];
+};
+
+// Satu video boleh menempel banyak produk dari toko berbeda; produk yang sama boleh dipakai di beberapa video.
+const KONTEN: Contoh[] = [
+  {
+    judul: "OOTD kaos polos 3 warna",
+    tag: ["fashion", "kaos"],
+    status: "diposting",
+    umur: 3,
+    caption: "Kaos adem buat harian, bahannya tebal tapi tetap nyaman.",
+    file: [["video", "jadi"], ["video", "mentah"], ["video", "mentah"]],
+    link: [
+      ["100001", "2000000001", "Kaos Polos Cotton Combed 30s"],
+      ["100005", "2000000007", "Tas Selempang Kanvas"],
+    ],
+    posting: [["@laci.review", 0], ["Laci Review", 2]],
+  },
+  {
+    judul: "Hoodie oversize paling empuk",
+    tag: ["fashion"],
+    status: "siap",
+    umur: 4,
+    caption: "Hoodie oversize paling empuk yang pernah aku coba.",
+    file: [["video", "jadi"]],
+    link: [],
+    posting: [],
+  },
+  {
+    judul: "Dapur rapi di bawah 100 ribu",
+    tag: ["rumah tangga", "dapur"],
+    status: "diposting",
+    umur: 6,
+    caption: "Rak bumbu putar + botol minum anti bocor, dapur langsung rapi.",
+    file: [["video", "jadi"], ["foto", "mentah"]],
+    link: [
+      ["100006", "2000000008", "Rak Bumbu Putar 2 Susun"],
+      ["100002", "2000000003", null],
+    ],
+    posting: [["@laci.id", 4]],
+  },
+  {
+    judul: "Skincare pagi 5 menit",
+    tag: ["kecantikan"],
+    status: "siap",
+    umur: 10,
+    file: [["video", "jadi"]],
+    link: [
+      ["100003", "2000000004", "Serum Niacinamide 10%"],
+      ["100003", "2000000005", "Sunscreen SPF 50"],
+    ],
+    posting: [],
+  },
+  {
+    judul: "Sunscreen ringan buat outdoor",
+    tag: ["kecantikan"],
+    status: "diposting",
+    umur: 15,
+    file: [["video", "jadi"]],
+    link: [["100003", "2000000005", "Sunscreen SPF 50"]],
+    posting: [["Laci Review", 12]],
+  },
+  {
+    judul: "Lampu tidur sensor gerak",
+    tag: ["rumah tangga", "lampu"],
+    status: "draft",
+    umur: 1,
+    file: [["video", "mentah"], ["foto", "mentah"]],
+    link: [],
+    posting: [],
+  },
+  { judul: "Ide konten tas kanvas", tag: [], status: "draft", umur: 0, file: [], link: [], posting: [] },
 ];
 
 const TEMPLATE: [string, string][] = [
-  ["Review singkat", "Lagi nyobain {nama_produk}, harganya cuma {harga}! Cek di sini: {link}"],
-  ["Racun", "Racun hari ini: {nama_produk} 😍\nLink di bio atau klik {link}"],
+  ["Review singkat", "{judul}! Cek produknya di sini:\n{daftar_link}\n{tag}"],
+  ["Racun", "Racun hari ini: {judul} 😍\nLink di keranjang kuning ya\n{tag}"],
 ];
+
+const uid = user.id;
+const idKonten = (judul: string) => `(SELECT id FROM konten WHERE user_id = ${uid} AND judul = ${lit(judul)})`;
+const idAkun = (nama: string) => `(SELECT id FROM akun WHERE user_id = ${uid} AND nama_akun = ${lit(nama)})`;
+// Tanggal posting = pukul 00.00 WIB (17.00 UTC hari sebelumnya).
+const tanggalWib = (umur: number) => Math.floor((now - umur * DAY + 7 * 3600) / DAY) * DAY - 7 * 3600;
+let nFile = 0;
 
 const statements = [
   "-- Dibuat oleh scripts/seed.ts — KHUSUS LOKAL",
-  `DELETE FROM produk WHERE user_id = ${user.id};`,
-  `DELETE FROM akun WHERE user_id = ${user.id};`,
-  `DELETE FROM template_caption WHERE user_id = ${user.id};`,
-  ...TEMPLATE.map(([nama, isi]) => `INSERT INTO template_caption (user_id, nama, isi) VALUES (${user.id}, ${lit(nama)}, ${lit(isi)});`),
-  ...AKUN.map(([nama, platform]) => `INSERT INTO akun (user_id, nama_akun, platform) VALUES (${user.id}, ${lit(nama)}, ${lit(platform)});`),
-  ...PRODUK.map(([shop, item, nama, harga, kategori, aff, catatan, umur]) => {
-    const ts = now - umur * DAY;
-    return `INSERT INTO produk (user_id, shop_id, item_id, nama, link_asli, link_affiliate, harga, kategori, catatan, created_at, updated_at) VALUES (${[
-      user.id,
-      lit(shop),
-      lit(item),
-      lit(nama),
-      lit(`https://shopee.co.id/product/${shop}/${item}`),
-      lit(aff),
-      lit(harga),
-      lit(kategori),
-      lit(catatan),
-      ts,
-      ts,
-    ].join(", ")});`;
-  }),
-  ...KONTEN.map(([itemId, namaAkun, tipe, status, umur, caption], i) => {
-    const akunId = namaAkun ? `(SELECT id FROM akun WHERE user_id = ${user.id} AND nama_akun = ${lit(namaAkun)})` : "NULL";
-    const platform = namaAkun ? `(SELECT platform FROM akun WHERE user_id = ${user.id} AND nama_akun = ${lit(namaAkun)})` : "NULL";
-    // Tanggal posting = pukul 00.00 WIB (17.00 UTC hari sebelumnya).
-    const tanggal = umur === null ? "NULL" : String(Math.floor((now - umur * DAY + 7 * 3600) / DAY) * DAY - 7 * 3600);
-    const n = String(i + 1).padStart(4, "0");
-    return `INSERT INTO konten (user_id, produk_id, akun_id, gdrive_file_id, nama_file, mime_type, tipe, caption, hashtag, status, platform, tanggal_posting) VALUES (${[
-      user.id,
-      `(SELECT id FROM produk WHERE user_id = ${user.id} AND item_id = ${lit(itemId)})`,
-      akunId,
-      lit(`seed-file-${n}-contoh`),
-      lit(tipe === "video" ? `video-${n}.mp4` : `foto-${n}.jpg`),
-      lit(tipe === "video" ? "video/mp4" : "image/jpeg"),
-      lit(tipe),
-      lit(caption),
-      lit(caption ? "#racunshopee #shopeehaul" : null),
-      lit(status),
-      platform,
-      tanggal,
-    ].join(", ")});`;
+  `DELETE FROM konten WHERE user_id = ${uid};`,
+  `DELETE FROM akun WHERE user_id = ${uid};`,
+  `DELETE FROM template_caption WHERE user_id = ${uid};`,
+  ...TEMPLATE.map(([nama, isi]) => `INSERT INTO template_caption (user_id, nama, isi) VALUES (${uid}, ${lit(nama)}, ${lit(isi)});`),
+  ...AKUN.map(([nama, platform]) => `INSERT INTO akun (user_id, nama_akun, platform) VALUES (${uid}, ${lit(nama)}, ${lit(platform)});`),
+  ...KONTEN.flatMap((k) => {
+    const ts = now - k.umur * DAY;
+    const id = idKonten(k.judul);
+    return [
+      `INSERT INTO konten (user_id, judul, status, caption, hashtag, created_at, updated_at) VALUES (${[
+        uid,
+        lit(k.judul),
+        lit(k.status),
+        lit(k.caption ?? null),
+        lit(k.caption ? "#racunshopee #shopeehaul" : null),
+        ts,
+        ts,
+      ].join(", ")});`,
+      ...k.tag.map((t) => `INSERT INTO konten_tag (konten_id, user_id, nama) VALUES (${id}, ${uid}, ${lit(t)});`),
+      ...k.file.map(([tipe, peran]) => {
+        const n = String(++nFile).padStart(4, "0");
+        const nama = tipe === "video" ? `video-${n}.mp4` : `foto-${n}.jpg`;
+        const mime = tipe === "video" ? "video/mp4" : "image/jpeg";
+        return `INSERT INTO konten_file (user_id, konten_id, gdrive_file_id, nama_file, mime_type, tipe, peran) VALUES (${uid}, ${id}, ${lit(`seed-file-${n}-contoh`)}, ${lit(nama)}, ${lit(mime)}, ${lit(tipe)}, ${lit(peran)});`;
+      }),
+      ...k.link.map(([shop, item, nama]) => {
+        const asli = `https://shopee.co.id/product/${shop}/${item}`;
+        return `INSERT INTO link_produk (user_id, konten_id, shop_id, item_id, link, link_asli, nama) VALUES (${uid}, ${id}, ${lit(shop)}, ${lit(item)}, ${lit(asli)}, ${lit(asli)}, ${lit(nama)});`;
+      }),
+      ...k.posting.map(
+        ([akun, umur]) =>
+          `INSERT INTO posting (user_id, konten_id, akun_id, platform, tanggal_posting) VALUES (${uid}, ${id}, ${idAkun(akun)}, (SELECT platform FROM akun WHERE id = ${idAkun(akun)}), ${tanggalWib(umur)});`,
+      ),
+    ];
   }),
 ];
 
 const sqlPath = join(here, "seed.sql");
 writeFileSync(sqlPath, statements.join("\n") + "\n", "utf8");
-console.log(`• Mengisi ${PRODUK.length} produk, ${AKUN.length} akun, ${KONTEN.length} konten, ${TEMPLATE.length} template contoh untuk ${user.email}…`);
+console.log(`• Mengisi ${KONTEN.length} konten, ${AKUN.length} akun, ${TEMPLATE.length} template contoh untuk ${user.email}…`);
 wrangler(["d1", "execute", DB_NAME, "--local", `--file=${sqlPath}`]);
 console.log("✔ Seed lokal selesai.");

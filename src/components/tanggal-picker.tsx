@@ -8,14 +8,24 @@ import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 
 /** Pilih tanggal kalender; nilai "YYYY-MM-DD" atau "" (kosong). */
-export function TanggalPicker({ id, value, onChange }: { id: string; value: string; onChange: (v: string) => void }) {
+export function TanggalPicker({
+  id,
+  value,
+  onChange,
+  placeholder = "Pilih tanggal",
+}: {
+  id: string;
+  value: string;
+  onChange: (v: string) => void;
+  placeholder?: string;
+}) {
   const [open, setOpen] = useState(false);
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <Button id={id} variant="outline" className="w-full justify-start font-normal">
           <CalendarDays aria-hidden="true" />
-          {value ? formatTanggal(wibDateToInstant(value)) : <span className="text-muted-foreground">Pilih tanggal</span>}
+          {value ? formatTanggal(wibDateToInstant(value)) : <span className="truncate text-muted-foreground">{placeholder}</span>}
         </Button>
       </PopoverTrigger>
       <PopoverContent className="w-auto p-0" align="start">

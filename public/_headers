@@ -2,6 +2,12 @@
 # /api/* diberi noindex oleh worker (worker/index.ts).
 /beranda
   X-Robots-Tag: noindex, nofollow
+/konten
+  X-Robots-Tag: noindex, nofollow
+/konten/*
+  X-Robots-Tag: noindex, nofollow
+/cari
+  X-Robots-Tag: noindex, nofollow
 /cek-link
   X-Robots-Tag: noindex, nofollow
 /produk

@@ -241,7 +241,7 @@ function KartuDemo({ h }: { h: HasilDemo }) {
             <ul className="flex shrink-0 gap-1.5" aria-label="Konten yang sudah ada">
               {[1, 2, 3].map((n) => (
                 <li key={n}>
-                  <KontenThumb kontenId={null} alt={`Video ${n}`} fallbackIcon={Film} className="aspect-9/16 w-9 rounded-lg md:w-11 [&_svg]:size-4" />
+                  <KontenThumb fileId={null} alt={`Video ${n}`} fallbackIcon={Film} className="aspect-9/16 w-9 rounded-lg md:w-11 [&_svg]:size-4" />
                 </li>
               ))}
             </ul>

@@ -1,57 +1,134 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { Akun, Dashboard, Konten, TemplateCaption } from "@shared/api-types";
-import type { AkunInput, KontenUpdateInput, TemplateInput } from "@shared/schemas";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import type {
+  Akun,
+  Dashboard,
+  HasilCariLink,
+  HasilTempelLink,
+  KontenDetail,
+  KontenFile,
+  KontenHalaman,
+  TagDipakai,
+  TemplateCaption,
+} from "@shared/api-types";
+import type { FilePeran } from "@shared/konten";
+import { parseKontenQuery, type KontenQuery } from "@shared/konten-filter";
+import type { AkunInput, KontenCreateInput, KontenUpdateInput, PostingInput, TemplateInput } from "@shared/schemas";
 import { api } from "./api";
 import type { FileDrive } from "./google-picker";
-import { produkKeys } from "./produk";
 
-const kontenKey = (produkId: number) => ["produk", produkId, "konten"] as const;
+/** Semua data konten (daftar, detail, tag, dashboard) di bawah satu kunci: satu perubahan menyegarkan semuanya. */
+export const kontenKeys = {
+  all: ["konten"] as const,
+  detail: (id: number) => ["konten", "detail", id] as const,
+};
 
-export function useKontenProduk(produkId: number) {
+/** Query daftar konten → parameter URL API (yang default tidak ikut). */
+export function paramsKonten(q: KontenQuery) {
+  const p = new URLSearchParams();
+  for (const [k, v] of Object.entries(q)) {
+    if (v === "" || v === null || v === "semua" || (k === "halaman" && v === 1)) continue;
+    p.set(k, String(v));
+  }
+  return p;
+}
+
+export function useKontenList(f: Partial<Record<keyof KontenQuery, string>> = {}) {
+  const q = parseKontenQuery(f);
   return useQuery({
-    queryKey: kontenKey(produkId),
-    queryFn: ({ signal }) => api<{ konten: Konten[] }>(`/api/produk/${produkId}/konten`, { signal }),
+    queryKey: [...kontenKeys.all, "list", q],
+    queryFn: ({ signal }) => api<KontenHalaman>(`/api/konten?${paramsKonten(q)}`, { signal }),
+    // Daftar lama tetap tampil selama halaman/filter berikutnya dimuat, supaya layar tidak berkedip.
+    placeholderData: keepPreviousData,
+  });
+}
+
+export function useKonten(id: number) {
+  return useQuery({
+    queryKey: kontenKeys.detail(id),
+    queryFn: ({ signal }) => api<{ konten: KontenDetail }>(`/api/konten/${id}`, { signal }),
     select: (d) => d.konten,
   });
 }
 
-/** Semua perubahan konten memengaruhi ringkasan produk, jadi semua query produk disegarkan. */
-function useInvalidateProduk() {
+/** Tag yang pernah dipakai, paling sering dulu. */
+export function useTag(): TagDipakai[] {
+  return (
+    useQuery({
+      queryKey: [...kontenKeys.all, "tag"],
+      queryFn: ({ signal }) => api<{ tag: TagDipakai[] }>("/api/tag", { signal }),
+      select: (d) => d.tag,
+    }).data ?? []
+  );
+}
+
+/** Mutasi yang mengubah konten: detail langsung diisi dari respons (kalau ada), sisanya disegarkan. */
+function useMutasiKonten<V, R>(fn: (v: V) => Promise<R>) {
   const qc = useQueryClient();
-  return () => qc.invalidateQueries({ queryKey: produkKeys.all });
-}
-
-export function useTambahKonten(produkId: number) {
-  const invalidate = useInvalidateProduk();
   return useMutation({
-    mutationFn: (files: FileDrive[]) =>
-      api<{ ditambah: number }>(`/api/produk/${produkId}/konten`, { method: "POST", body: { files } }),
-    onSuccess: invalidate,
+    mutationFn: fn,
+    onSuccess: (r) => {
+      const k = (r as { konten?: KontenDetail } | undefined)?.konten;
+      if (k) qc.setQueryData(kontenKeys.detail(k.id), { konten: k });
+      return qc.invalidateQueries({ queryKey: kontenKeys.all });
+    },
   });
 }
 
-export function useUbahKonten() {
-  const invalidate = useInvalidateProduk();
+export const useBuatKonten = () =>
+  useMutasiKonten((body: KontenCreateInput) => api<{ konten: KontenDetail }>("/api/konten", { method: "POST", body }));
+
+export const useUbahKonten = (id: number) =>
+  useMutasiKonten((body: KontenUpdateInput) => api<{ konten: KontenDetail }>(`/api/konten/${id}`, { method: "PUT", body }));
+
+export function useHapusKonten(id: number) {
+  const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, body }: { id: number; body: KontenUpdateInput }) =>
-      api<{ konten: Konten }>(`/api/konten/${id}`, { method: "PUT", body }),
-    onSuccess: invalidate,
+    mutationFn: () => api<{ ok: true }>(`/api/konten/${id}`, { method: "DELETE" }),
+    onSuccess: () => {
+      qc.removeQueries({ queryKey: kontenKeys.detail(id) });
+      return qc.invalidateQueries({ queryKey: kontenKeys.all });
+    },
   });
 }
 
-export function useHapusKonten() {
-  const invalidate = useInvalidateProduk();
+export const useTambahFile = (id: number) =>
+  useMutasiKonten(({ peran, files }: { peran: FilePeran; files: FileDrive[] }) =>
+    api<{ ditambah: number }>(`/api/konten/${id}/file`, { method: "POST", body: { peran, files } }),
+  );
+
+export const useUbahPeranFile = (id: number) =>
+  useMutasiKonten(({ fileId, peran }: { fileId: number; peran: FilePeran }) =>
+    api<{ file: KontenFile }>(`/api/konten/${id}/file/${fileId}`, { method: "PATCH", body: { peran } }),
+  );
+
+export const useLepasFile = (id: number) =>
+  useMutasiKonten((fileId: number) => api<{ ok: true }>(`/api/konten/${id}/file/${fileId}`, { method: "DELETE" }));
+
+export const useTempelLink = (id: number) =>
+  useMutasiKonten((teks: string) => api<HasilTempelLink>(`/api/konten/${id}/link`, { method: "POST", body: { teks } }));
+
+export const useHapusLink = (id: number) =>
+  useMutasiKonten((linkId: number) => api<{ ok: true }>(`/api/konten/${id}/link/${linkId}`, { method: "DELETE" }));
+
+export const useCatatPosting = (id: number) =>
+  useMutasiKonten((body: PostingInput) =>
+    api<{ konten: KontenDetail; digabung: boolean; link: HasilTempelLink | null }>(`/api/konten/${id}/posting`, { method: "POST", body }),
+  );
+
+export const useHapusPosting = (id: number) =>
+  useMutasiKonten((postingId: number) => api<{ konten: KontenDetail }>(`/api/konten/${id}/posting/${postingId}`, { method: "DELETE" }));
+
+export function useCariLink() {
   return useMutation({
-    mutationFn: (id: number) => api<{ ok: true }>(`/api/konten/${id}`, { method: "DELETE" }),
-    onSuccess: invalidate,
+    mutationFn: (teks: string) => api<{ hasil: HasilCariLink[] }>("/api/cari-link", { method: "POST", body: { teks } }),
   });
 }
 
 /** Cek file masih bisa dibuka di Drive; error-nya sudah berupa pesan ramah dari server. */
-export function useKontenDrive(id: number) {
+export function useFileDrive(fileId: number) {
   return useQuery({
-    queryKey: ["konten", id, "drive"],
-    queryFn: ({ signal }) => api<{ webViewLink: string }>(`/api/konten/${id}/drive`, { signal }),
+    queryKey: ["konten-file", fileId, "drive"],
+    queryFn: ({ signal }) => api<{ webViewLink: string }>(`/api/konten-file/${fileId}/drive`, { signal }),
     retry: false,
     staleTime: 60_000,
   });
@@ -74,7 +151,11 @@ export function useSimpanAkun() {
   return useMutation({
     mutationFn: ({ id, body }: { id?: number; body: AkunInput }) =>
       api<{ akun: Akun }>(id ? `/api/akun/${id}` : "/api/akun", { method: id ? "PUT" : "POST", body }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: akunKey }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: akunKey });
+      // Nama akun tampil di riwayat posting.
+      return qc.invalidateQueries({ queryKey: kontenKeys.all });
+    },
   });
 }
 
@@ -84,8 +165,7 @@ export function useHapusAkun() {
     mutationFn: (id: number) => api<{ ok: true }>(`/api/akun/${id}`, { method: "DELETE" }),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: akunKey });
-      // Nama akun di konten & ringkasan produk ikut berubah.
-      return qc.invalidateQueries({ queryKey: produkKeys.all });
+      return qc.invalidateQueries({ queryKey: kontenKeys.all });
     },
   });
 }
@@ -123,8 +203,7 @@ export function useHapusTemplate() {
 
 export function useDashboard() {
   return useQuery({
-    // Di bawah kunci "produk" supaya ikut segar setiap ada perubahan produk/konten.
-    queryKey: [...produkKeys.all, "dashboard"],
+    queryKey: [...kontenKeys.all, "dashboard"],
     queryFn: ({ signal }) => api<Dashboard>("/api/dashboard", { signal }),
   });
 }

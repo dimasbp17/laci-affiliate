@@ -1,5 +1,5 @@
 import type { Role } from "./access.ts";
-import type { KontenStatus, KontenTipe, Platform } from "./konten.ts";
+import type { FilePeran, KontenStatus, KontenTipe, Platform } from "./konten.ts";
 
 /** Respons error semua endpoint. */
 export interface ApiErrorBody {
@@ -25,75 +25,11 @@ export interface GoogleAccessToken {
   expiresAt: string;
 }
 
-export interface Produk {
-  id: number;
-  shopId: string;
-  itemId: string;
-  nama: string;
-  linkAsli: string;
-  linkAffiliate: string | null;
-  harga: number | null;
-  kategori: string | null;
-  catatan: string | null;
-  /** ISO 8601 */
-  createdAt: string;
-  updatedAt: string;
-}
-
-/** Ringkasan riwayat konten sebuah produk. */
-export interface RingkasanKonten {
-  jumlahKonten: number;
-  /** ISO 8601 */
-  terakhirDiposting: string | null;
-  /** Nama akun konten yang terakhir diposting. */
-  akun: string | null;
-  /** Konten berstatus draft/siap. */
-  belumDiposting: number;
-  /** Konten terbaru (untuk thumbnail kartu produk). */
-  kontenTerbaruId: number | null;
-}
-
-export interface ProdukItem extends Produk {
-  ringkasan: RingkasanKonten;
-}
-
-export type HasilCek =
-  | { status: "baru"; link: string; shopId: string; itemId: string }
-  | {
-      status: "sudah_ada";
-      link: string;
-      shopId: string;
-      itemId: string;
-      produk: ProdukItem;
-      /** Maks 4 konten terbaru produk ini, untuk mini-strip thumbnail. */
-      kontenTerbaru: { id: number; tipe: KontenTipe }[];
-    }
-  | { status: "tidak_valid"; link: string; alasan: string };
-
 export interface Akun {
   id: number;
   namaAkun: string;
   platform: Platform;
   createdAt: string;
-}
-
-export interface Konten {
-  id: number;
-  produkId: number;
-  akunId: number | null;
-  akunNama: string | null;
-  gdriveFileId: string;
-  namaFile: string;
-  mimeType: string;
-  tipe: KontenTipe;
-  caption: string | null;
-  hashtag: string | null;
-  status: KontenStatus;
-  platform: Platform | null;
-  /** ISO 8601, pukul 00.00 WIB pada tanggal posting. */
-  tanggalPosting: string | null;
-  createdAt: string;
-  updatedAt: string;
 }
 
 export interface TemplateCaption {
@@ -104,24 +40,120 @@ export interface TemplateCaption {
   updatedAt: string;
 }
 
-export interface KontenSiap {
+/* ---------- Konten (v2): satu video/postingan adalah pusat aplikasi ---------- */
+
+/** Satu file Drive di dalam konten. */
+export interface KontenFile {
   id: number;
-  produkId: number;
-  produkNama: string;
+  gdriveFileId: string;
   namaFile: string;
+  mimeType: string;
   tipe: KontenTipe;
+  peran: FilePeran;
+  /** ISO 8601 */
+  createdAt: string;
+}
+
+/** Link produk Shopee yang ditempel ke konten (biasanya diisi saat/sesudah posting). */
+export interface LinkProduk {
+  id: number;
+  shopId: string;
+  itemId: string;
+  /** Link seperti ditempel pengguna (mis. link affiliate). */
+  link: string;
+  /** Link produk bersih hasil parse. */
+  linkAsli: string;
+  nama: string | null;
+  createdAt: string;
+  /** Jumlah konten LAIN milik pengguna yang menempel produk yang sama. */
+  dipakaiLain: number;
+}
+
+/** Catatan satu kali posting: konten yang sama boleh diposting ke beberapa platform/akun. */
+export interface Posting {
+  id: number;
+  akunId: number | null;
   akunNama: string | null;
   platform: Platform | null;
+  /** ISO 8601, pukul 00.00 WIB pada tanggal posting. */
+  tanggalPosting: string;
+  createdAt: string;
+}
+
+/** Konten di daftar, antrian, dan hasil cari: tanpa isi file/link/posting lengkap. */
+export interface KontenRingkas {
+  id: number;
+  judul: string;
+  status: KontenStatus;
+  tag: string[];
+  createdAt: string;
+  updatedAt: string;
+  /** File untuk thumbnail: file "jadi" pertama, atau file pertama kalau belum ada yang jadi. */
+  thumb: { id: number; tipe: KontenTipe } | null;
+  jumlahFile: number;
+  jumlahLink: number;
+  postingTerakhir: { tanggal: string; platform: Platform | null; akunNama: string | null } | null;
+}
+
+export interface KontenDetail {
+  id: number;
+  judul: string;
+  status: KontenStatus;
+  caption: string | null;
+  hashtag: string | null;
+  tag: string[];
+  gdriveFolderId: string | null;
+  createdAt: string;
+  updatedAt: string;
+  /** Urut: jadi dulu, lalu mentah; masing-masing urut waktu ditambahkan. */
+  file: KontenFile[];
+  link: LinkProduk[];
+  /** Terbaru dulu. */
+  posting: Posting[];
+}
+
+export interface KontenHalaman {
+  konten: KontenRingkas[];
+  /** Jumlah konten yang cocok dengan filter. */
+  total: number;
+  /** Jumlah semua konten milik pengguna, tanpa filter. */
+  totalSemua: number;
+  perHalaman: number;
+}
+
+/** Hasil menempel banyak link ke konten. */
+export interface HasilTempelLink {
+  ditambah: LinkProduk[];
+  /** Link valid yang produknya sudah tertempel di konten ini. */
+  dilewati: number;
+  tidakValid: { link: string; alasan: string }[];
+}
+
+/** Hasil cari link: video mana saja yang pernah menempel produk ini. */
+export type HasilCariLink =
+  | {
+      status: "dipakai";
+      link: string;
+      shopId: string;
+      itemId: string;
+      konten: { id: number; judul: string; status: KontenStatus; terakhirDiposting: string | null }[];
+    }
+  | { status: "belum"; link: string; shopId: string; itemId: string }
+  | { status: "tidak_valid"; link: string; alasan: string };
+
+export interface TagDipakai {
+  nama: string;
+  jumlah: number;
 }
 
 export interface Dashboard {
-  jumlahProduk: number;
-  /** Produk yang disimpan sejak Senin minggu ini. */
-  produkMingguIni: number;
+  jumlahKonten: number;
+  /** Konten yang dibuat sejak Senin minggu ini. */
+  kontenMingguIni: number;
   konten: Record<KontenStatus, number>;
-  /** Diposting Senin–hari ini vs rentang yang sama minggu lalu. */
+  /** Posting Senin–hari ini vs rentang yang sama minggu lalu. */
   minggu: { ini: number; lalu: number };
-  /** Diposting tanggal 1–hari ini vs rentang yang sama bulan lalu. */
+  /** Posting tanggal 1–hari ini vs rentang yang sama bulan lalu. */
   bulan: { ini: number; lalu: number };
   /** Heatmap: Senin 5 minggu lalu sampai hari ini (WIB), urut naik, termasuk hari tanpa posting. */
   harian: { tanggal: string; jumlah: number }[];
@@ -129,6 +161,8 @@ export interface Dashboard {
   streak: number;
   /** 0 = Senin … 6 = Minggu, dari rentang heatmap; null kalau belum ada posting. */
   hariTeraktif: number | null;
-  /** Antrian: konten "siap posting" terbaru (maks 12). */
-  siap: KontenSiap[];
+  /** Antrian: konten "siap posting", terbaru diubah dulu (maks 12). */
+  siap: KontenRingkas[];
+  /** Draft terbaru diubah (maks 6). */
+  draft: KontenRingkas[];
 }

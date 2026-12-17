@@ -1,18 +1,26 @@
 import { CircleAlert, CircleCheck, Loader2, RotateCw, X } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
-import { tipeDariMime } from "@shared/konten";
+import { tipeDariMime, type FilePeran } from "@shared/konten";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { api, errorMessage } from "@/lib/api";
 import { uploadKeDrive } from "@/lib/drive-upload";
-import { useTambahKonten } from "@/lib/konten";
+import { pilihDariDrive } from "@/lib/google-picker";
+import { useTambahFile } from "@/lib/konten";
 
-type Upload = { key: string; file: File; progress: number; status: "antri" | "upload" | "selesai" | "gagal"; error?: string };
+type Upload = {
+  key: string;
+  file: File;
+  peran: FilePeran;
+  progress: number;
+  status: "antri" | "upload" | "selesai" | "gagal";
+  error?: string;
+};
 
-/** Upload dari perangkat ke Drive (Laci/<nama produk>), satu per satu, lalu simpan sebagai konten. */
-export function useUploadKonten(produkId: number) {
-  const tambah = useTambahKonten(produkId);
+/** Upload dari perangkat ke folder Drive konten (file mentah ke subfolder mentah/), satu per satu, lalu dicatat di konten. */
+export function useUploadKonten(kontenId: number) {
+  const tambah = useTambahFile(kontenId);
   const [uploads, setUploads] = useState<Upload[]>([]);
   const ubah = (key: string, patch: Partial<Upload>) => setUploads((u) => u.map((x) => (x.key === key ? { ...x, ...patch } : x)));
   const berjalan = uploads.some((u) => u.status === "antri" || u.status === "upload");
@@ -26,9 +34,11 @@ export function useUploadKonten(produkId: number) {
   }, [berjalan]);
 
   async function jalankan(antrian: Upload[]) {
+    // Satu antrian selalu satu peran (lihat mulai/ulangi), jadi cukup satu folder.
+    const peran = antrian[0]!.peran;
     let folderId: string;
     try {
-      ({ folderId } = await api<{ folderId: string }>(`/api/produk/${produkId}/folder`, { method: "POST" }));
+      ({ folderId } = await api<{ folderId: string }>(`/api/konten/${kontenId}/folder${peran === "mentah" ? "?peran=mentah" : ""}`, { method: "POST" }));
     } catch (err) {
       antrian.forEach((u) => ubah(u.key, { status: "gagal", error: errorMessage(err) }));
       return;
@@ -38,23 +48,23 @@ export function useUploadKonten(produkId: number) {
       ubah(u.key, { status: "upload", progress: 0, error: undefined });
       try {
         const file = await uploadKeDrive(u.file, folderId, (p) => ubah(u.key, { progress: Math.round(p * 100) }));
-        await tambah.mutateAsync([file]);
+        await tambah.mutateAsync({ peran, files: [file] });
         ubah(u.key, { status: "selesai", progress: 100 });
         berhasil++;
       } catch (err) {
         ubah(u.key, { status: "gagal", error: errorMessage(err) });
       }
     }
-    if (berhasil) toast.success(`${berhasil} konten diupload ke Google Drive`);
+    if (berhasil) toast.success(`${berhasil} file diupload ke Google Drive`);
     // Yang berhasil sudah tampil di grid; baris gagal tetap untuk dicoba lagi.
     setUploads((list) => list.filter((x) => x.status !== "selesai"));
   }
 
-  function mulai(files: File[]) {
+  function mulai(files: File[], peran: FilePeran) {
     const media = files.filter((f) => tipeDariMime(f.type));
     if (media.length < files.length) toast.error("File selain video dan foto dilewati");
     if (media.length === 0) return;
-    const baru = media.map((file): Upload => ({ key: crypto.randomUUID(), file, progress: 0, status: "antri" }));
+    const baru = media.map((file): Upload => ({ key: crypto.randomUUID(), file, peran, progress: 0, status: "antri" }));
     setUploads((u) => [...u, ...baru]);
     void jalankan(baru);
   }
@@ -71,8 +81,41 @@ export function useUploadKonten(produkId: number) {
   };
 }
 
+/** Pilih video/foto yang sudah ada di Drive lewat Google Picker, lalu catat di konten. */
+export function useTambahDariDrive(kontenId: number) {
+  const tambah = useTambahFile(kontenId);
+  const [membuka, setMembuka] = useState(false);
+  async function buka(peran: FilePeran) {
+    setMembuka(true);
+    try {
+      const files = await pilihDariDrive();
+      if (!files) return;
+      const media = files.filter((f) => tipeDariMime(f.mimeType));
+      if (media.length < files.length) toast.error("File selain video dan foto dilewati");
+      if (media.length === 0) return;
+      const { ditambah } = await tambah.mutateAsync({ peran, files: media });
+      toast.success(ditambah ? `${ditambah} file ditambahkan` : "Semua file itu sudah ada di konten ini");
+    } catch (err) {
+      toast.error(errorMessage(err));
+    } finally {
+      setMembuka(false);
+    }
+  }
+  return { membuka, buka };
+}
+
 /** Tombol + input file tersembunyi. Di HP membuka galeri/kamera. */
-export function TombolUpload({ onFiles, children }: { onFiles: (files: File[]) => void; children: ReactNode }) {
+export function TombolUpload({
+  onFiles,
+  variant,
+  className,
+  children,
+}: {
+  onFiles: (files: File[]) => void;
+  variant?: "default" | "outline";
+  className?: string;
+  children: ReactNode;
+}) {
   const ref = useRef<HTMLInputElement>(null);
   return (
     <>
@@ -87,7 +130,9 @@ export function TombolUpload({ onFiles, children }: { onFiles: (files: File[]) =
           e.target.value = "";
         }}
       />
-      <Button onClick={() => ref.current?.click()}>{children}</Button>
+      <Button variant={variant} className={className} onClick={() => ref.current?.click()}>
+        {children}
+      </Button>
     </>
   );
 }

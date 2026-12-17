@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { linkAffiliateDari, parseShopeeLink, produkLinkAsli, toUrl } from "./shopee.ts";
+import { linkAffiliateDari, parseShopeeLink, pecahLink, produkLinkAsli, toUrl } from "./shopee.ts";
 
 const IDS = { shopId: "123456", itemId: "7890123456" };
 
@@ -65,5 +65,12 @@ describe("helper", () => {
   });
   it("produkLinkAsli tanpa parameter pelacak", () => {
     expect(produkLinkAsli(IDS)).toBe("https://shopee.co.id/product/123456/7890123456");
+  });
+});
+
+describe("pecahLink", () => {
+  it("pangkas, buang baris kosong, gabung duplikat", () => {
+    expect(pecahLink("  https://a \r\n\nhttps://b\nhttps://a\n   ")).toEqual(["https://a", "https://b"]);
+    expect(pecahLink("")).toEqual([]);
   });
 });

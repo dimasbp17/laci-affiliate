@@ -55,5 +55,15 @@ export function linkAffiliateDari(input: string): string | null {
   return url?.hostname === "s.shopee.co.id" ? url.href : null;
 }
 
+/** Teks tempelan → link per baris: dipangkas, baris kosong dibuang, duplikat persis digabung (urutan tetap). */
+export const pecahLink = (teks: string) => [
+  ...new Set(
+    teks
+      .split(/\r?\n/)
+      .map((l) => l.trim())
+      .filter(Boolean),
+  ),
+];
+
 /** Link produk bersih tanpa parameter pelacak, disimpan sebagai link_asli. */
 export const produkLinkAsli = ({ shopId, itemId }: ShopeeIds) => `https://shopee.co.id/product/${shopId}/${itemId}`;

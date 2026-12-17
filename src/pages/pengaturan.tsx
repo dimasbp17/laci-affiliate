@@ -114,7 +114,7 @@ function HapusAkun() {
 function KartuProfil({ nama, email, foto }: { nama: string; email: string; foto: string | null }) {
   const d = useDashboard().data;
   const angka = [
-    { nilai: d?.jumlahProduk, label: "produk" },
+    { nilai: d?.jumlahKonten, label: "konten" },
     { nilai: d?.konten.diposting, label: "diposting" },
     { nilai: d?.streak, label: "hari streak" },
   ];

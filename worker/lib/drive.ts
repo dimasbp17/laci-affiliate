@@ -31,10 +31,15 @@ export const driveFile = <T>(env: DriveEnv, db: Db, userId: number, fileId: stri
 
 const FOLDER_MIME = "application/vnd.google-apps.folder";
 
+/** Buat folder baru bernama `nama` di dalam `parentId`, walaupun sudah ada folder bernama sama. */
+export async function buatFolder(env: DriveEnv, db: Db, userId: number, nama: string, parentId: string) {
+  const { data } = await driveApi<{ id: string }>(env, db, userId, "files?fields=id", { name: nama, mimeType: FOLDER_MIME, parents: [parentId] });
+  return data.id;
+}
+
 /**
  * Cari folder bernama `nama` di dalam `parentId`, buat kalau belum ada. Dengan scope drive.file,
  * pencarian hanya melihat folder buatan Laci sendiri.
- * shortcut: dicari per nama, jadi produk yang diganti namanya dapat folder baru; simpan ID folder di DB kalau itu mengganggu.
  */
 export async function driveFolder(env: DriveEnv, db: Db, userId: number, nama: string, parentId: string) {
   const q = `name = '${escapeDriveQuery(nama)}' and mimeType = '${FOLDER_MIME}' and '${escapeDriveQuery(parentId)}' in parents and trashed = false`;
@@ -44,11 +49,5 @@ export async function driveFolder(env: DriveEnv, db: Db, userId: number, nama: s
     userId,
     `files?q=${encodeURIComponent(q)}&fields=files(id)&pageSize=1&orderBy=createdTime`,
   );
-  if (data.files[0]) return data.files[0].id;
-  const created = await driveApi<{ id: string }>(env, db, userId, "files?fields=id", {
-    name: nama,
-    mimeType: FOLDER_MIME,
-    parents: [parentId],
-  });
-  return created.data.id;
+  return data.files[0]?.id ?? buatFolder(env, db, userId, nama, parentId);
 }
