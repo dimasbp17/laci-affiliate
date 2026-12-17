@@ -177,6 +177,16 @@
   animation-delay: calc(var(--i, 0) * 30ms);
 }
 
+/* Lembar yang ditarik keluar dari laci (halaman masuk, mobile). */
+@keyframes tarik {
+  from {
+    transform: translateY(24px);
+  }
+}
+@utility animate-tarik {
+  animation: tarik 200ms ease-out both;
+}
+
 
 /* Link menu landing (#cara-kerja, …) menggulir halus; hanya di landing supaya pindah halaman di app tetap instan.
    "Kurangi gerakan" mematikannya lewat aturan di bawah. */

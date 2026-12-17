@@ -1,10 +1,11 @@
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
-type Tone = "card" | "baru" | "pernah" | "invalid" | "siap";
+type Tone = "card" | "tint" | "baru" | "pernah" | "invalid" | "siap";
 
 const TONE: Record<Tone, string> = {
   card: "bg-card text-muted-foreground",
+  tint: "bg-tint text-tint-foreground",
   baru: "bg-status-baru-soft text-status-baru",
   pernah: "bg-status-pernah-soft text-status-pernah",
   invalid: "bg-status-invalid-soft text-status-invalid",

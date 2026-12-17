@@ -247,6 +247,13 @@ Desktop: baris 2 (hero) lebar penuh; baris 4 dan 5 bisa berdampingan (`grid-cols
 - Toast Sonner: atas-tengah di mobile, bawah-kanan di desktop.
 - Hapus: dialog konfirmasi `destructive`, sebutkan bahwa file di Google Drive tidak ikut terhapus.
 
+### Panel tint + lembar yang ditarik keluar
+Untuk halaman di luar app yang memperkenalkan Laci dalam satu layar (masuk, nanti onboarding). Contoh: `src/pages/masuk.tsx`.
+- Desktop: dua kolom (`6fr / 5fr`), tinggi pas satu layar (`h-dvh`, tanpa scroll halaman). Kiri = panel `bg-tint text-tint-foreground`, `rounded-r-3xl`, isi di tengah vertikal: logo di pojok kiri atas, label mono `Laci · …` (`muted-foreground`), kalimat display maksimal 2 baris (`text-4xl xl:text-5xl`), lalu poin bernomor bergaya `DrawerLabel` (`01 · JUDUL` + garis `border`). Poin bukan `h2`. Tanpa dekorasi lain.
+- Kanan: `bg-background`, isi di tengah vertikal, lebar maksimal 380px, diawali `DrawerLabel`.
+- Mobile: panel tint jadi header pendek (logo, label, judul `text-3xl`). Isi halaman berada di lembar `bg-card rounded-t-3xl -mt-6` yang menimpa header, masuk dengan `animate-tarik`. Aksi utama wajib terlihat tanpa scroll di 390×740; poin keunggulan pindah ke bawah aksi sebagai daftar ringkas bernomor.
+- Jangan pakai `ink` untuk panel sebesar ini: terlalu gelap dan tidak senada dengan app (umpan balik pengguna).
+
 ### Grafik
 - Saat ini tidak ada Recharts (dependensi dihapus); Beranda memakai angka, bar proporsi, dan heatmap CSS. Kalau grafik dibutuhkan lagi: Recharts tanpa garis grid vertikal, grid horizontal putus-putus tipis, sumbu tanpa garis, label `text-xs` mono, tooltip berbentuk kartu kecil. Warna hanya dari token (`primary`, `heat-*`, status). Jangan menampilkan grafik yang >70% datanya nol; pilih bentuk lain (heatmap, angka, daftar).
 
@@ -257,6 +264,8 @@ Desktop: baris 2 (hero) lebar penuh; baris 4 dan 5 bisa berdampingan (`grid-cols
 - Fade/slide 150–200ms untuk dialog, drawer, toast.
 - Kartu yang bisa diklik: transisi `translate-y` + bayangan 150ms.
 - Saat hasil cek link muncul: tiap baris masuk bertahap (stagger 30ms, maksimal 10 baris).
+- Lembar mobile halaman masuk: `animate-tarik` (naik 24px, 200ms).
+- Seksi landing: isi tiap pita muncul saat masuk layar (`[data-pita]`, fade + naik 24px, jeda bertahap maksimal 3 langkah).
 - Hormati `prefers-reduced-motion`.
 
 ---
