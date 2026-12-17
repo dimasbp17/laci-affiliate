@@ -20,6 +20,7 @@ import { isiTemplate } from "@shared/template";
 import {
   ArrowRight,
   ChevronDown,
+  Download,
   FileText,
   Film,
   FolderOpen,
@@ -283,6 +284,17 @@ function CaraKerja() {
           </li>
         ))}
       </ol>
+      <div className="flex flex-col items-start gap-4 border-t pt-8 sm:flex-row sm:items-center sm:justify-between">
+        <p className="max-w-md text-sm leading-relaxed text-muted-foreground md:text-base">
+          Butuh langkah lengkapnya? Buku panduan membahas semua fitur, dari masuk pertama kali sampai mencatat posting.
+        </p>
+        <Button asChild variant="outline" className="h-11 shrink-0 px-5 md:h-11 md:px-5">
+          <a href={PANDUAN} download>
+            <Download aria-hidden="true" />
+            Unduh buku panduan (PDF)
+          </a>
+        </Button>
+      </div>
     </Pita>
   );
 }
@@ -641,6 +653,9 @@ function Penutup() {
 const linkFooter =
   "inline-flex min-h-11 items-center rounded outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring";
 
+/** PDF buku panduan, dibuat dari docs/panduan.html lewat `pnpm panduan`. */
+const PANDUAN = "/panduan-laci.pdf";
+
 const labelFooter = "font-mono text-[11px] tracking-[0.12em] uppercase";
 
 /** Footer landing & halaman hukum: identitas + dua kelompok link berlabel laci, lalu baris hak cipta. */
@@ -663,6 +678,9 @@ export function Footer() {
             <Link to="/ketentuan" className={linkFooter}>
               Ketentuan layanan
             </Link>
+            <a href={PANDUAN} download className={linkFooter}>
+              Buku panduan (PDF)
+            </a>
           </nav>
           <div className="flex flex-col gap-1">
             <h2 className={labelFooter}>Kontak</h2>

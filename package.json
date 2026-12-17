@@ -15,7 +15,8 @@
     "db:migrate:local": "wrangler d1 migrations apply laci-db --local",
     "db:migrate:remote": "wrangler d1 migrations apply laci-db --remote",
     "seed": "node scripts/seed.ts",
-    "icons": "node scripts/icons.ts"
+    "icons": "node scripts/icons.ts",
+    "panduan": "node scripts/panduan.ts"
   },
   "dependencies": {
     "@fontsource-variable/archivo": "^5.3.1",
