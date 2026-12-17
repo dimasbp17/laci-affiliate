@@ -44,7 +44,7 @@ authRoutes.get("/google/login", (c) => {
 });
 
 /**
- * Kembali dari Google. Semua kegagalan diarahkan ke /masuk?error=<kode> (lihat src/pages/masuk.tsx).
+ * Kembali dari Google. Semua kegagalan diarahkan ke /masuk?error=<kode> (lihat src/pages/masuk/masuk.tsx).
  * Publik.
  */
 authRoutes.get("/google/callback", async (c) => {

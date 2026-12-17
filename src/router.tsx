@@ -2,9 +2,9 @@ import { useEffect, type ComponentType } from "react";
 import { createBrowserRouter, Outlet, redirect, useLocation, useNavigationType, type RouteObject } from "react-router";
 import { RequireAuth } from "@/components/auth-gate";
 import { Splash } from "@/components/splash";
-import { LandingPage } from "@/pages/landing";
-import { NotFoundPage } from "@/pages/not-found";
-import { RouteErrorPage } from "@/pages/route-error";
+import { LandingPage } from "@/pages/landing/landing";
+import { NotFoundPage } from "@/pages/error/not-found";
+import { RouteErrorPage } from "@/pages/error/route-error";
 
 const RELOAD_FLAG = "laci-chunk-reload";
 
@@ -29,7 +29,7 @@ function page<M>(load: () => Promise<M>, pick: (m: M) => ComponentType) {
 }
 
 const devRoutes: RouteObject[] = import.meta.env.DEV
-  ? [{ path: "/dev/ui", lazy: page(() => import("@/pages/dev-ui"), (m) => m.DevUiPage) }]
+  ? [{ path: "/dev/ui", lazy: page(() => import("@/pages/dev-ui/dev-ui"), (m) => m.DevUiPage) }]
   : [];
 
 /**
@@ -53,9 +53,9 @@ export const router = createBrowserRouter([
     children: [
       // Landing tidak lazy: halaman pertama pengunjung baru, jangan tambah satu putaran unduh sebelum hero tampil.
       { path: "/", Component: LandingPage },
-      { path: "/privasi", lazy: page(() => import("@/pages/legal"), (m) => m.PrivasiPage) },
-      { path: "/ketentuan", lazy: page(() => import("@/pages/legal"), (m) => m.KetentuanPage) },
-      { path: "/masuk", lazy: page(() => import("@/pages/masuk"), (m) => m.MasukPage) },
+      { path: "/privasi", lazy: page(() => import("@/pages/legal/legal"), (m) => m.PrivasiPage) },
+      { path: "/ketentuan", lazy: page(() => import("@/pages/legal/legal"), (m) => m.KetentuanPage) },
+      { path: "/masuk", lazy: page(() => import("@/pages/masuk/masuk"), (m) => m.MasukPage) },
       {
         // Layout aplikasi dimuat terpisah supaya tidak ikut ke bundle landing.
         lazy: page(
@@ -70,16 +70,16 @@ export const router = createBrowserRouter([
             },
         ),
         children: [
-          { path: "/beranda", lazy: page(() => import("@/pages/beranda"), (m) => m.BerandaPage) },
-          { path: "/konten", lazy: page(() => import("@/pages/konten"), (m) => m.KontenPage) },
-          { path: "/konten/baru", lazy: page(() => import("@/pages/konten-baru"), (m) => m.KontenBaruPage) },
-          { path: "/konten/:id", lazy: page(() => import("@/pages/konten-detail"), (m) => m.KontenDetailPage) },
-          { path: "/cari", lazy: page(() => import("@/pages/cari-link"), (m) => m.CariLinkPage) },
+          { path: "/beranda", lazy: page(() => import("@/pages/beranda/beranda"), (m) => m.BerandaPage) },
+          { path: "/konten", lazy: page(() => import("@/pages/konten/konten"), (m) => m.KontenPage) },
+          { path: "/konten/baru", lazy: page(() => import("@/pages/konten/konten-baru"), (m) => m.KontenBaruPage) },
+          { path: "/konten/:id", lazy: page(() => import("@/pages/konten/konten-detail"), (m) => m.KontenDetailPage) },
+          { path: "/cari", lazy: page(() => import("@/pages/cari-link/cari-link"), (m) => m.CariLinkPage) },
           // Rute v1: migrasi v2 mempertahankan id produk sebagai id konten, jadi bookmark detail tetap sampai.
           { path: "/produk", loader: () => redirect("/konten") },
           { path: "/produk/:id", loader: ({ params }) => redirect(`/konten/${params.id}`) },
           { path: "/cek-link", loader: ({ request }) => redirect(`/cari${new URL(request.url).search}`) },
-          { path: "/pengaturan", lazy: page(() => import("@/pages/pengaturan"), (m) => m.PengaturanPage) },
+          { path: "/pengaturan", lazy: page(() => import("@/pages/pengaturan/pengaturan"), (m) => m.PengaturanPage) },
           // Nama lama halaman Pengaturan; bookmark dan PWA yang sudah terpasang tetap sampai.
           { path: "/lainnya", loader: () => redirect("/pengaturan") },
         ],

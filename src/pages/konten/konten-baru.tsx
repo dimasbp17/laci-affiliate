@@ -14,7 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { errorMessage } from "@/lib/api";
 import { useBuatKonten } from "@/lib/konten";
-import type { StateFileBaru } from "@/pages/konten-detail";
+import type { StateFileBaru } from "@/pages/konten/konten-detail";
 
 const ukuran = (b: number) => (b >= 1e9 ? `${(b / 1e9).toFixed(1)} GB` : `${Math.max(1, Math.round(b / 1e6))} MB`);
 

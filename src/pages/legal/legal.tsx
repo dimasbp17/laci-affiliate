@@ -2,8 +2,8 @@ import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { DrawerLabel } from "@/components/drawer-label";
 import { Logo } from "@/components/logo";
-import { Footer } from "@/pages/landing-isi";
-import { WADAH } from "@/pages/landing-shared";
+import { Footer } from "@/pages/landing/landing-isi";
+import { WADAH } from "@/pages/landing/landing-shared";
 
 const DIPERBARUI = "17 Des 2026";
 const tautan = "rounded font-medium text-primary underline underline-offset-4 outline-none focus-visible:ring-3 focus-visible:ring-ring";

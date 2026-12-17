@@ -7,7 +7,7 @@ import { StatusBadge } from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
 import { KONTEN_CONTOH, PRODUK_DIPAKAI } from "@/lib/demo-link";
 import { cn } from "@/lib/utils";
-import { WADAH } from "@/pages/landing-shared";
+import { WADAH } from "@/pages/landing/landing-shared";
 import { PLATFORM_LABEL } from "@shared/konten";
 import { awalMinggu, tambahHari, toWIBDate } from "@shared/lib/date";
 import { hariTeraktif, streakPosting } from "@shared/lib/statistik";

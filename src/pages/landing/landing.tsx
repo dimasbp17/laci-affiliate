@@ -12,10 +12,10 @@ import { Textarea } from "@/components/ui/textarea";
 import { useAuthStatus } from "@/lib/auth";
 import { KONTEN_CONTOH, kunciLink, PRODUK_DIPAKAI, tempelContoh, TEKS_CONTOH, type LinkDemo } from "@/lib/demo-link";
 import { cn } from "@/lib/utils";
-import { WADAH } from "@/pages/landing-shared";
+import { WADAH } from "@/pages/landing/landing-shared";
 
 // Seksi di bawah layar pertama dimuat terpisah supaya hero tampil secepatnya.
-const isi = () => import("@/pages/landing-isi");
+const isi = () => import("@/pages/landing/landing-isi");
 const LandingIsi = lazy(() => isi().then((m) => ({ default: m.LandingIsi })));
 const LandingFooter = lazy(() => isi().then((m) => ({ default: m.Footer })));
 
