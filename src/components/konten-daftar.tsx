@@ -107,7 +107,7 @@ export function KontenKartu({ konten: k, aksi = false }: { konten: KontenRingkas
   const isi = (
     <>
       <span className="relative block overflow-hidden rounded-xl">
-        <Thumb k={k} className={cn("aspect-9/16 w-full", !aksi && "transition-transform duration-200 group-hover:scale-[1.02]")} />
+        <Thumb k={k} className={cn("aspect-4/5 w-full", !aksi && "transition-transform duration-200 group-hover:scale-[1.02]")} />
         <StatusBadge status={k.status} className="absolute top-2 left-2" />
       </span>
       <span className="flex min-w-0 flex-col gap-0.5">

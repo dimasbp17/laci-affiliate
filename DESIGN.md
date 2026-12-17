@@ -218,7 +218,7 @@ Desktop: baris 2 (hero) lebar penuh; baris 4 dan 5 bisa berdampingan (`grid-cols
 
 ### Daftar konten (tabel & kartu)
 - **Tabel** (default): kolom: thumbnail 44px + judul + tag, status, jumlah link, posting terakhir. Di HP status pindah ke bawah judul, kolom lain disembunyikan.
-- **Kartu**: thumbnail 9:16 tanpa bingkai dengan `StatusBadge` di pojok kiri atas, judul 2 baris, keterangan posting terakhir. Grid 2 kolom mobile, 4–5 desktop.
+- **Kartu**: thumbnail 4:5 (video dipotong tengah, `object-cover`, supaya kartu tidak terlalu tinggi) tanpa bingkai dengan `StatusBadge` di pojok kiri atas, judul 2 baris, keterangan posting terakhir. Grid 2 kolom mobile, 4–5 desktop.
 - **Aksi per konten** (`KontenAksi`): baris tabel dan kartu di halaman Konten tidak bisa diklik; detail dibuka lewat tombol ikon ghost detail (`Eye`), di sampingnya tombol ikon hapus (`Trash2`, dialog konfirmasi destructive). 40px di HP, 36px di desktop, `aria-label` menyebut judulnya. Di tabel: kolom terakhir (`sr-only` "Aksi"). Di kartu: baris tombol di bawah judul. Kartu di Beranda tetap berupa tautan utuh tanpa aksi.
 - Thumbnail konten = file jadi pertama, atau file pertama kalau belum ada yang jadi; tanpa file → kotak `muted` dengan ikon `Clapperboard`.
 
