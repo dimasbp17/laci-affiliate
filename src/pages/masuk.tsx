@@ -17,9 +17,9 @@ const ERRORS: Record<string, string> = {
 };
 
 const KEUNGGULAN = [
-  ["Cek link", "Tempel link Shopee, langsung tahu pernah kamu buat atau belum."],
-  ["Konten di Drive", "Video dan foto tersimpan di Google Drive kamu sendiri."],
-  ["Catat posting", "Tandai konten yang sudah diposting di tiap platform."],
+  ["Konten di Drive", "File jadi dan bahan mentah tersimpan di Google Drive kamu sendiri."],
+  ["Link produk", "Tempel semua link yang dipakai, tahu produk mana yang sudah ada di video lain."],
+  ["Catat posting", "Catat tiap video diposting di akun mana dan kapan."],
 ] as const;
 
 const IZIN = [
@@ -61,7 +61,7 @@ export function MasukPage() {
         <div className="mt-8 flex max-w-xl flex-col gap-3 md:mt-0 md:gap-4">
           <p className={cn(label, "text-muted-foreground")}>Laci · arsip konten affiliate</p>
           <p className="max-w-[16ch] font-display text-3xl leading-[1.05] font-semibold tracking-tight md:text-4xl xl:text-5xl">
-            Cek dulu, baru bikin konten.
+            Satu video, satu laci.
           </p>
         </div>
 

@@ -165,7 +165,7 @@
   }
 }
 
-/* Masuk bertahap (hasil cek link, DESIGN v2 §9). Jeda diatur lewat style --i. */
+/* Masuk bertahap (hasil cari link, daftar link, DESIGN v2 §9). Jeda diatur lewat style --i. */
 @keyframes masuk {
   from {
     opacity: 0;

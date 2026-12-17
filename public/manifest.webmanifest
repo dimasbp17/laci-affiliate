@@ -1,7 +1,7 @@
 {
   "name": "Laci",
   "short_name": "Laci",
-  "description": "Catat dan cek konten affiliate Shopee. File tetap di Google Drive kamu.",
+  "description": "Arsip konten affiliate Shopee. File tetap di Google Drive kamu.",
   "lang": "id",
   "start_url": "/beranda",
   "scope": "/",

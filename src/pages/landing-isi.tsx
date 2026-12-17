@@ -1,15 +1,11 @@
 import { DrawerLabel, drawerMetaClass } from "@/components/drawer-label";
 import { HeatmapPosting } from "@/components/heatmap-posting";
-import { IndexCard, KodeProduk } from "@/components/index-card";
+import { KodeProduk } from "@/components/index-card";
 import { KontenThumb } from "@/components/konten-thumb";
 import { Logo } from "@/components/logo";
-import {
-  StatusBadge,
-  StatusLabel,
-  type Status,
-} from "@/components/status-badge";
+import { StatusBadge } from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
-import { PRODUK_CONTOH } from "@/lib/demo-cek";
+import { KONTEN_CONTOH, PRODUK_DIPAKAI } from "@/lib/demo-link";
 import { cn } from "@/lib/utils";
 import { WADAH } from "@/pages/landing-shared";
 import { PLATFORM_LABEL } from "@shared/konten";
@@ -104,16 +100,16 @@ export function LandingIsi() {
 
 const MASALAH: [string, string][] = [
   [
-    "Lupa produk mana yang sudah dibuatkan video.",
-    "Produk yang sama muncul lagi di rekomendasi, dan tidak ada catatan apakah videonya pernah dibuat.",
+    "File jadi dan bahan mentah tersebar di mana-mana.",
+    "Galeri HP, Drive, folder unduhan. Mencari satu video lama berarti membuka tiga tempat.",
   ],
   [
-    "File tersebar di galeri, Drive, dan folder unduhan.",
-    "Mencari satu video lama berarti membuka tiga tempat.",
+    "Satu video, banyak link produk dari toko berbeda.",
+    "Link yang kamu pasang di Shopee Video tidak tercatat di mana pun. Produk yang sama bisa terpakai lagi tanpa kamu sadari.",
   ],
   [
     "Tidak tahu mana yang sudah diposting, dan di akun mana.",
-    "Apalagi kalau kamu pegang lebih dari satu akun.",
+    "Apalagi kalau satu video kamu posting di lebih dari satu akun.",
   ],
 ];
 
@@ -128,7 +124,7 @@ function Masalah() {
         className="grid gap-8 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] md:gap-16"
       >
         <p className="font-display text-3xl leading-tight font-semibold tracking-tight text-balance md:text-4xl">
-          Makin banyak video, makin susah mengingat mana yang sudah.
+          Makin banyak video, makin berantakan file dan catatannya.
         </p>
         <ul className="flex flex-col divide-y border-y">
           {MASALAH.map(([judul, isi]) => (
@@ -145,76 +141,76 @@ function Masalah() {
   );
 }
 
-/** Tile konten 9:16 statis (tanpa aksi), bentuknya sama dengan grid konten aplikasi. */
-function TileContoh({
-  status,
-  akun,
-  className,
-}: {
-  status: Status;
-  akun: string;
-  className?: string;
-}) {
+/** Thumbnail video 9:16 statis (tanpa aksi), bentuknya sama dengan grid file aplikasi. */
+function TileContoh({ alt, className }: { alt: string; className?: string }) {
   return (
-    <span
-      className={cn(
-        "relative block aspect-9/16 overflow-hidden rounded-xl",
-        className,
-      )}
-    >
-      <KontenThumb
-        fileId={null}
-        alt={`Video contoh, ${akun}`}
-        fallbackIcon={Film}
-        className="size-full"
-      />
-      <StatusBadge status={status} className="absolute top-2 left-2" />
-      <span className="absolute inset-x-0 bottom-0 bg-linear-to-t from-ink/80 to-transparent px-2.5 pt-8 pb-2 text-ink-foreground">
-        <span className="block truncate text-xs font-medium">{akun}</span>
-      </span>
-    </span>
+    <KontenThumb
+      fileId={null}
+      alt={alt}
+      fallbackIcon={Film}
+      className={cn("aspect-9/16 w-full rounded-xl", className)}
+    />
   );
 }
 
+const FOLDER_CONTOH = `Laci / ${toWIBDate().slice(0, 7)} ${KONTEN_CONTOH.judul}`;
+
 const LANGKAH: { judul: string; isi: string; ui: ReactNode }[] = [
   {
-    judul: "Tempel link",
-    isi: `Link biasa, link pendek shp.ee, atau link affiliate. Sampai ${MAX_CEK_LINKS} link sekaligus.`,
+    judul: "Buat konten",
+    isi: "Satu konten untuk satu video. Cukup judul dan tag; Laci membuatkan foldernya sendiri di Google Drive kamu.",
     ui: (
-      <div className="flex flex-col gap-4">
-        <p className="rounded-2xl bg-tint px-4 py-3 font-mono text-xs break-all text-tint-foreground">
-          https://s.shopee.co.id/3fKq9xTb
+      <div className="flex flex-col gap-3">
+        <p className="rounded-2xl bg-tint px-4 py-3 font-display text-lg font-semibold tracking-tight text-tint-foreground">
+          {KONTEN_CONTOH.judul}
         </p>
-        <IndexCard tone="baru" tab={<StatusLabel status="baru" />}>
-          <div className="flex flex-col gap-1">
-            <KodeProduk shopId="77123" itemId="2290551" />
-            <p className="text-xs text-muted-foreground">
-              Belum pernah kamu buat. Isi nama dan harga, lalu simpan.
-            </p>
-          </div>
-        </IndexCard>
+        <p className="flex items-center gap-2 font-mono text-xs text-muted-foreground">
+          <FolderOpen className="size-4 shrink-0" aria-hidden="true" />
+          <span className="truncate">Drive / {FOLDER_CONTOH}</span>
+        </p>
       </div>
     ),
   },
   {
-    judul: "Hubungkan video dari Drive",
-    isi: "Upload dari HP atau laptop langsung ke folder Laci/nama produk di Drive kamu, atau pilih file yang sudah ada di sana.",
+    judul: "Simpan file jadi dan bahan mentah",
+    isi: "Upload dari HP atau laptop langsung ke Drive, atau pilih file yang sudah ada di sana. Bahan mentah masuk subfolder mentah.",
     ui: (
-      <div className="flex flex-col gap-3">
-        <p className="flex items-center gap-2 font-mono text-xs text-muted-foreground">
-          <FolderOpen className="size-4 shrink-0" aria-hidden="true" />
-          <span className="truncate">Drive / Laci / {PRODUK_CONTOH.nama}</span>
-        </p>
-        <div className="grid max-w-80 grid-cols-2 gap-3">
-          <TileContoh status="draft" akun="Belum pilih akun" />
-          <TileContoh status="siap" akun="@akunkamu · Shopee Video" />
+      <div className="grid max-w-96 grid-cols-[minmax(0,1fr)_minmax(0,2fr)] gap-4">
+        <div className="flex flex-col gap-2">
+          <p className="text-xs font-medium">File jadi</p>
+          <TileContoh alt="Contoh file jadi" />
+        </div>
+        <div className="flex flex-col gap-2">
+          <p className="text-xs font-medium">Bahan mentah</p>
+          <div className="grid grid-cols-2 gap-3">
+            <TileContoh alt="Contoh bahan mentah 1" />
+            <TileContoh alt="Contoh bahan mentah 2" />
+          </div>
         </div>
       </div>
     ),
   },
   {
+    judul: "Tempel link produk",
+    isi: "Semua link yang kamu pasang di video, dari toko mana pun, sekaligus. Laci memberi tahu kalau produknya sudah ada di video lain.",
+    ui: (
+      <ul className="surface-card divide-y">
+        <li className="flex flex-col gap-0.5 p-3 md:px-4">
+          <KodeProduk shopId={PRODUK_DIPAKAI.shopId} itemId={PRODUK_DIPAKAI.itemId} />
+          <span className="text-xs text-status-pernah">
+            Juga dipakai di {PRODUK_DIPAKAI.video.length} video lain
+          </span>
+        </li>
+        <li className="flex flex-col gap-0.5 p-3 md:px-4">
+          <KodeProduk shopId="77123" itemId="2290551" />
+          <span className="text-xs text-muted-foreground">Belum ada di video lain.</span>
+        </li>
+      </ul>
+    ),
+  },
+  {
     judul: "Tandai diposting",
-    isi: "Pilih akun dan tanggal posting. Konten keluar dari antrian dan masuk riwayat produk.",
+    isi: "Pilih akun dan tanggal. Diposting lagi di akun lain? Catat sekali lagi.",
     ui: (
       <div className="surface-card flex items-center gap-4 p-4">
         <KontenThumb
@@ -232,12 +228,10 @@ const LANGKAH: { judul: string; isi: string; ui: ReactNode }[] = [
             />
             <StatusBadge status="diposting" />
           </div>
-          <p className="truncate text-sm font-medium">
-            @akunkamu · Shopee Video
-          </p>
-          <p className="font-mono text-[11px] text-muted-foreground">
-            Diposting {PRODUK_CONTOH.tanggal}
-          </p>
+          <ul className="flex flex-col font-mono text-[11px] text-muted-foreground">
+            <li className="truncate">@akunkamu · Shopee Video · 3 Des</li>
+            <li className="truncate">@akunkedua · TikTok · 4 Des</li>
+          </ul>
         </div>
       </div>
     ),
@@ -251,7 +245,7 @@ function CaraKerja() {
         Cara kerja
       </DrawerLabel>
       <p className="font-display text-3xl leading-tight font-semibold tracking-tight md:text-4xl">
-        Dari link sampai diposting.
+        Dari ide sampai diposting.
       </p>
       <ol data-stagger className="flex flex-col">
         {LANGKAH.map((l, i) => (
@@ -286,7 +280,7 @@ function CaraKerja() {
       </ol>
       <div className="flex flex-col items-start gap-4 border-t pt-8 sm:flex-row sm:items-center sm:justify-between">
         <p className="max-w-md text-sm leading-relaxed text-muted-foreground md:text-base">
-          Butuh langkah lengkapnya? Buku panduan membahas semua fitur, dari masuk pertama kali sampai mencatat posting.
+          Butuh langkah lengkapnya? Buku panduan membahas semua fitur, dari membuat konten pertama sampai mencatat posting.
         </p>
         <Button asChild variant="outline" className="h-11 shrink-0 px-5 md:h-11 md:px-5">
           <a href={PANDUAN} download>
@@ -325,7 +319,7 @@ function harianContoh() {
   };
 }
 
-const TEMPLATE = "{judul}! Cek di sini: {daftar_link}";
+const TEMPLATE = "{judul}! Cek di sini:\n{daftar_link}\n{tag}";
 
 function Blok({
   judul,
@@ -339,7 +333,7 @@ function Blok({
   children?: ReactNode;
 }) {
   return (
-    <div className={cn("flex flex-col gap-5 p-5 md:p-6", className)}>
+    <div className={cn("flex min-w-0 flex-col gap-5 p-5 md:p-6", className)}>
       <div className="flex flex-col gap-1.5">
         <h3 className="font-display text-lg font-semibold tracking-tight">
           {judul}
@@ -357,33 +351,35 @@ function Fitur() {
       <DrawerLabel nomor={3} id="fitur-label" action={contoh}>
         Fitur
       </DrawerLabel>
-      {/* Ukuran blok mengikuti pentingnya fitur: cek duplikat paling lebar, antrian & kalender membawa cuplikan UI. */}
+      {/* Ukuran blok mengikuti pentingnya fitur: cari link paling lebar, antrian & kalender membawa cuplikan UI. */}
       <div data-stagger className="grid gap-4 md:grid-cols-6">
         <Blok
-          judul="Cek duplikat, termasuk link pendek"
-          isi="Link shp.ee dan s.shopee.co.id dibuka dulu, lalu dicocokkan lewat ID toko dan ID produk."
+          judul="Cari link: produk ini pernah dipakai di video mana?"
+          isi="Tempel link, termasuk link pendek shp.ee dan link affiliate. Laci mencocokkan ID toko dan ID produk dengan semua link di kontenmu."
           className="surface-card md:col-span-4"
         >
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm">
-            <span className="font-mono text-xs break-all text-muted-foreground">
-              s.shopee.co.id/3fKq9xTb
-            </span>
-            <ArrowRight
-              className="size-4 text-muted-foreground"
-              aria-label="dibuka menjadi"
-            />
-            <KodeProduk
-              shopId={PRODUK_CONTOH.shopId}
-              itemId={PRODUK_CONTOH.itemId}
-            />
-            <ArrowRight
-              className="size-4 text-muted-foreground"
-              aria-label="hasilnya"
-            />
-            <StatusBadge
-              status="sudah_ada"
-              label={`Pernah · ${PRODUK_CONTOH.tanggal}`}
-            />
+          <div className="flex flex-col gap-3 text-sm">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+              <span className="font-mono text-xs break-all text-muted-foreground">
+                s.shopee.co.id/3fKq9xTb
+              </span>
+              <ArrowRight
+                className="size-4 text-muted-foreground"
+                aria-label="dibuka menjadi"
+              />
+              <KodeProduk
+                shopId={PRODUK_DIPAKAI.shopId}
+                itemId={PRODUK_DIPAKAI.itemId}
+              />
+            </div>
+            <ul className="flex flex-col divide-y border-y">
+              {PRODUK_DIPAKAI.video.map((v) => (
+                <li key={v} className="flex items-center gap-2 py-2">
+                  <Film className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                  <span className="truncate">{v}</span>
+                </li>
+              ))}
+            </ul>
           </div>
         </Blok>
 
@@ -396,22 +392,22 @@ function Fitur() {
               Link sekali tempel
             </h3>
             <p className="text-sm leading-relaxed">
-              Hasilnya langsung dipisah: baru, pernah, dan tidak valid.
+              Di konten maupun di Cari link. Link yang sama tidak dicatat dua kali.
             </p>
           </div>
         </div>
 
         <Blok
           judul="Antrian posting 9:16"
-          isi="Konten berstatus siap berjejer di Beranda, lengkap dengan produk dan akunnya."
+          isi="Konten berstatus siap berjejer di Beranda, tinggal diunggah."
           className="surface-card md:col-span-3"
         >
           <ul className="grid grid-cols-3 gap-3">
             {[
-              [PRODUK_CONTOH.nama, "@akunkamu"],
-              ["Hoodie Oversize Fleece", "@akunkedua"],
-              ["Tumbler Stainless 900ml", "@akunkamu"],
-            ].map(([nama, akun]) => (
+              [KONTEN_CONTOH.judul, "#kaos #ootd"],
+              ["Hoodie oversize buat hujan", "#hoodie"],
+              ["Tumbler 900ml seharian dingin", "#dapur"],
+            ].map(([nama, tag]) => (
               <li key={nama} className="flex min-w-0 flex-col gap-2">
                 <KontenThumb
                   fileId={null}
@@ -422,7 +418,7 @@ function Fitur() {
                 <span className="flex min-w-0 flex-col">
                   <span className="truncate text-sm font-medium">{nama}</span>
                   <span className="truncate text-xs text-muted-foreground">
-                    {akun}
+                    {tag}
                   </span>
                 </span>
               </li>
@@ -444,18 +440,18 @@ function Fitur() {
           className="surface-card md:col-span-4"
         >
           <div className="grid gap-3 text-sm md:grid-cols-2">
-            <p className="rounded-xl bg-muted px-3 py-2.5 font-mono text-xs leading-relaxed">
+            <p className="rounded-xl bg-muted px-3 py-2.5 font-mono text-xs leading-relaxed whitespace-pre-line">
               {TEMPLATE}
             </p>
-            <p className="rounded-xl bg-tint px-3 py-2.5 leading-relaxed wrap-break-word text-tint-foreground">
-              {isiTemplate(TEMPLATE, { judul: PRODUK_CONTOH.nama, tag: [], link: ["https://s.shopee.co.id/3fKq9xTb"] })}
+            <p className="rounded-xl bg-tint px-3 py-2.5 leading-relaxed wrap-break-word whitespace-pre-line text-tint-foreground">
+              {isiTemplate(TEMPLATE, { ...KONTEN_CONTOH, link: ["https://s.shopee.co.id/3fKq9xTb", "https://s.shopee.co.id/8Lm2pQra"] })}
             </p>
           </div>
         </Blok>
 
         <Blok
           judul="Beberapa akun"
-          isi="Catat konten untuk tiap akun, lalu lihat di akun mana saja sebuah produk sudah diposting."
+          isi="Satu video boleh diposting di beberapa akun. Tiap posting dicatat dengan akun dan tanggalnya."
           className="border-y md:col-span-2 md:px-0"
         >
           <ul className="flex flex-wrap gap-2">
@@ -496,7 +492,7 @@ function Fitur() {
 const DATA: [LucideIcon, ReactNode][] = [
   [
     HardDrive,
-    "Upload berjalan langsung dari browser ke Google Drive kamu, di folder Laci/nama produk.",
+    "Upload berjalan langsung dari browser ke Google Drive kamu, satu folder per video di dalam folder Laci.",
   ],
   [
     KeyRound,
@@ -508,7 +504,7 @@ const DATA: [LucideIcon, ReactNode][] = [
   ],
   [
     FileText,
-    "Yang disimpan Laci hanya catatan: link produk, ID file Drive, status, akun, dan tanggal posting.",
+    "Yang disimpan Laci hanya catatan: judul, tag, caption, link produk, ID file Drive, dan catatan posting.",
   ],
   [
     Undo2,
@@ -568,15 +564,19 @@ const FAQ: [string, string][] = [
   ["Apakah Laci gratis?", "Gratis selama masa beta."],
   [
     "Apakah Laci bisa memposting otomatis ke Shopee Video atau TikTok?",
-    "Tidak. Laci tidak memposting apa pun. Laci mencatat konten, menunjukkan mana yang siap diposting, dan menyimpan riwayat akun tempat kamu sudah memposting.",
+    "Tidak. Laci tidak memposting apa pun. Laci menyimpan file dan catatan tiap video, menunjukkan mana yang siap diposting, dan mencatat di akun mana saja video itu sudah diposting.",
   ],
   [
     "Apakah Laci bisa melihat semua isi Google Drive saya?",
     "Tidak. Izinnya drive.file, jadi Laci hanya bisa membuka file yang kamu upload lewat Laci atau kamu pilih sendiri.",
   ],
   [
-    "Kalau produk saya hapus di Laci, file di Drive ikut terhapus?",
+    "Kalau konten saya hapus di Laci, file di Drive ikut terhapus?",
     "Tidak. Yang terhapus hanya catatannya di Laci. File tetap ada di Drive kamu.",
+  ],
+  [
+    "Apakah Laci mengambil data produk dari Shopee?",
+    "Tidak. Laci hanya membaca ID toko dan ID produk dari link yang kamu tempel, supaya produk yang sama bisa dikenali di video lain.",
   ],
   [
     "Bisa dipakai di HP?",
@@ -584,7 +584,7 @@ const FAQ: [string, string][] = [
   ],
   [
     "Bisa untuk beberapa akun?",
-    "Bisa. Tambahkan akun Shopee Video, TikTok, Instagram, atau Facebook, lalu pilih akunnya saat menandai konten diposting.",
+    "Bisa. Tambahkan akun Shopee Video, TikTok, Instagram, atau Facebook, lalu pilih akunnya saat menandai konten diposting. Satu video boleh dicatat di beberapa akun.",
   ],
 ];
 
@@ -629,7 +629,7 @@ function Penutup() {
           id="penutup-judul"
           className="max-w-3xl font-display text-4xl leading-[1.05] font-semibold tracking-tight text-balance md:text-6xl"
         >
-          Sebelum bikin video berikutnya, cek dulu di Laci.
+          Video berikutnya, simpan langsung di Laci.
         </h2>
         <Button
           asChild
@@ -660,7 +660,7 @@ export function Footer() {
       <div className={cn(WADAH, "flex flex-col gap-10 pt-12 pb-8 md:flex-row md:justify-between md:gap-16")}>
         <div className="flex max-w-xs flex-col gap-3">
           <Logo className="text-foreground" />
-          <p className="leading-relaxed">Catat dan cek konten affiliate Shopee. Video dan foto tetap di Google Drive kamu.</p>
+          <p className="leading-relaxed">Arsip konten affiliate Shopee. Video dan foto tetap di Google Drive kamu.</p>
         </div>
         <div className="flex gap-12 md:gap-16">
           <nav aria-labelledby="footer-informasi" className="flex flex-col gap-1">

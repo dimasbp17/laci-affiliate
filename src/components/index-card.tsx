@@ -28,7 +28,7 @@ export function IndexTab({ tone = "card", children }: { tone?: Tone; children: R
 
 /**
  * Kartu indeks: IndexTab + kartu yang sudut kiri atasnya menyambung ke tab. Hanya untuk entitas arsip
- * (produk, hasil cek link, konten).
+ * (kartu konten, hasil cari link).
  */
 export function IndexCard({
   tab,

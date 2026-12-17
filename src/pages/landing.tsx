@@ -1,14 +1,16 @@
 import { ArrowRight, Film, Link2 } from "lucide-react";
 import { lazy, Suspense, useEffect, useRef, useState, type CSSProperties, type FormEvent } from "react";
 import { Link, Navigate } from "react-router";
+import { drawerMetaClass } from "@/components/drawer-label";
 import { IndexCard, KodeProduk } from "@/components/index-card";
+import { TagChip } from "@/components/konten-daftar";
 import { KontenThumb } from "@/components/konten-thumb";
 import { Logo } from "@/components/logo";
-import { StatusLabel } from "@/components/status-badge";
+import { StatusBadge } from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { useAuthStatus } from "@/lib/auth";
-import { cekContoh, PRODUK_CONTOH, TEKS_CONTOH, type HasilDemo } from "@/lib/demo-cek";
+import { KONTEN_CONTOH, kunciLink, PRODUK_DIPAKAI, tempelContoh, TEKS_CONTOH, type LinkDemo } from "@/lib/demo-link";
 import { cn } from "@/lib/utils";
 import { WADAH } from "@/pages/landing-shared";
 
@@ -28,7 +30,7 @@ export function LandingPage() {
 
   return (
     <div data-landing className="latar-arsip min-h-dvh bg-background text-foreground">
-      <title>Laci: cek dulu sebelum bikin video produk yang sama</title>
+      <title>Laci: arsip video affiliate Shopee di Google Drive kamu</title>
       {/* Menempel di atas. Saat discroll: latar 90% + blur supaya isi di bawahnya tetap terasa tapi teks menu tetap AA (diukur di atas panel ink). */}
       <header
         className={cn(
@@ -76,15 +78,15 @@ export function LandingPage() {
             </p>
             <h1 className="font-display text-[2.5rem] leading-[1.04] font-semibold tracking-tight text-balance md:text-7xl md:leading-[1.02]">
               <span className="animate-hero inline-block" style={urutanHero(1)}>
-                Pernah bikin video produk ini belum?
+                Semua video affiliate kamu,
               </span>{" "}
               <span className="animate-hero inline-block text-primary" style={urutanHero(2)}>
-                Laci tahu jawabannya.
+                rapi di satu laci.
               </span>
             </h1>
             <p className="animate-hero max-w-2xl text-base leading-relaxed text-pretty text-muted-foreground md:text-lg" style={urutanHero(3)}>
-              Tempel link produk Shopee, Laci cek apakah kamu pernah membuat kontennya. Video dan fotonya tetap tersimpan di Google
-              Drive kamu.
+              Simpan file video di Google Drive kamu, tempel link produk yang dipakai, dan catat di akun mana videonya sudah
+              diposting.
             </p>
             <div className="animate-hero flex flex-col items-center gap-2 sm:flex-row sm:gap-4" style={urutanHero(4)}>
               <Button asChild className="h-12 px-6 text-base md:h-12 md:px-6">
@@ -96,7 +98,7 @@ export function LandingPage() {
             </div>
           </div>
           <div className="animate-hero w-full text-left" style={urutanHero(5)}>
-            <DemoCek />
+            <DemoLink />
           </div>
         </section>
 
@@ -126,18 +128,34 @@ function useDiscroll() {
 /** Urutan muncul hero: jeda 90ms per baris (lihat animate-hero di index.css). */
 const urutanHero = (i: number) => ({ "--i": i }) as CSSProperties;
 
-/** Masuk bertahap 30ms per kartu, sama dengan hasil cek di aplikasi. */
+/** Masuk bertahap 30ms per baris, sama dengan daftar di aplikasi. */
 const stagger = (i: number) => ({ "--i": Math.min(i, 9) }) as CSSProperties;
 
+type TidakValid = { link: string; alasan: string };
+
 /**
- * Cek link sungguhan dengan aturan baca link yang sama dengan aplikasi, terhadap satu produk contoh.
- * Jalan sendiri sekali saat terlihat, lalu bisa diedit dan dicek ulang.
+ * Bagian "Link produk" di detail konten, versi contoh: aturan baca link sama dengan aplikasi, terhadap satu
+ * laci contoh. Jalan sendiri sekali saat terlihat; link tidak valid tertinggal di kotak, seperti di aplikasi.
  */
-function DemoCek() {
+function DemoLink() {
   const [teks, setTeks] = useState(TEKS_CONTOH);
-  const [hasil, setHasil] = useState<ReturnType<typeof cekContoh> | null>(null);
-  const [putaran, setPutaran] = useState(0);
+  const [link, setLink] = useState<LinkDemo[]>([]);
+  const [tidakValid, setTidakValid] = useState<TidakValid[]>([]);
+  const [pesan, setPesan] = useState("");
   const ref = useRef<HTMLFormElement>(null);
+
+  function tempel(isi: string, ada: LinkDemo[]) {
+    const h = tempelContoh(isi, new Set(ada.map(kunciLink)));
+    if ("error" in h) return setPesan(h.error);
+    setLink([...ada, ...h.link]);
+    setTidakValid(h.tidakValid);
+    setTeks(h.tidakValid.map((x) => x.link).join("\n"));
+    setPesan(
+      [h.link.length && `${h.link.length} link ditambahkan`, h.dilewati && `${h.dilewati} sudah ada`, h.tidakValid.length && `${h.tidakValid.length} tidak valid`]
+        .filter(Boolean)
+        .join(" · "),
+    );
+  }
 
   useEffect(() => {
     const el = ref.current;
@@ -145,7 +163,7 @@ function DemoCek() {
     const io = new IntersectionObserver(
       ([e]) => {
         if (!e?.isIntersecting) return;
-        setHasil((h) => h ?? cekContoh(TEKS_CONTOH));
+        tempel(TEKS_CONTOH, []);
         io.disconnect();
       },
       { threshold: 0.5 },
@@ -154,28 +172,24 @@ function DemoCek() {
     return () => io.disconnect();
   }, []);
 
-  function cek(e: FormEvent) {
+  function submit(e: FormEvent) {
     e.preventDefault();
-    setHasil(cekContoh(teks));
-    setPutaran((p) => p + 1);
+    tempel(teks, link);
   }
 
-  const daftar = Array.isArray(hasil) ? hasil : [];
-  const jumlah = (s: HasilDemo["status"]) => daftar.filter((h) => h.status === s).length;
-
   return (
-    // Desktop: kiri form cek (menempel saat hasil discroll), kanan hasilnya. Mobile: bertumpuk.
+    // Desktop: kiri kotak tempel (menempel saat discroll), kanan konten contoh. Mobile: bertumpuk.
     <div className="grid min-w-0 gap-5 md:grid-cols-2 md:items-start md:gap-8">
       <form
         ref={ref}
-        onSubmit={cek}
+        onSubmit={submit}
         aria-labelledby="demo-label"
-        className="flex flex-col gap-4 rounded-2xl bg-tint p-4 text-tint-foreground md:sticky md:top-24 md:p-6"
+        className="flex min-w-0 flex-col gap-4 rounded-2xl bg-tint p-4 text-tint-foreground md:sticky md:top-24 md:p-6"
       >
         <div className="flex flex-col gap-1">
           <p className="font-mono text-[11px] tracking-[0.12em] uppercase">Coba di sini · data contoh</p>
           <label id="demo-label" htmlFor="demo-teks" className="font-display text-xl leading-snug font-semibold tracking-tight">
-            Tempel link Shopee, satu per baris.
+            Tempel link produk yang kamu pakai di video ini.
           </label>
         </div>
         <Textarea
@@ -184,107 +198,82 @@ function DemoCek() {
           value={teks}
           onChange={(e) => setTeks(e.target.value)}
           spellCheck={false}
+          placeholder={"https://s.shopee.co.id/…\nhttps://shopee.co.id/…"}
           className="min-h-24 font-mono text-xs leading-relaxed md:min-h-36 md:text-xs"
         />
+        {tidakValid.length > 0 && (
+          <ul className="flex flex-col gap-1 rounded-lg bg-status-invalid-soft p-3 text-xs text-status-invalid">
+            {tidakValid.map((x) => (
+              <li key={x.link} className="break-all">
+                {x.link}: {x.alasan}
+              </li>
+            ))}
+          </ul>
+        )}
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-xs">Laci contoh ini berisi satu produk: {PRODUK_CONTOH.nama}.</p>
+          <p className="text-xs">Satu link per baris. Di laci contoh ini, kaos polosnya sudah ada di 2 video lain.</p>
           <Button type="submit" variant="outline" disabled={!teks.trim()} className="shrink-0 sm:px-6">
-            Cek
+            Tempel link
           </Button>
         </div>
       </form>
 
-      <div aria-live="polite" className="flex min-w-0 flex-col gap-4">
-        {hasil && "error" in hasil && <p className="text-sm text-status-invalid">{hasil.error}</p>}
-        {daftar.length > 0 && (
-          <>
-            <p className="flex flex-wrap items-baseline gap-x-4 gap-y-1 text-sm">
-              <span>
-                <strong className="font-display text-xl font-semibold tabular-nums">{daftar.length}</strong> link
-              </span>
-              <span className="text-status-baru">
-                <strong className="font-display text-xl font-semibold tabular-nums">{jumlah("baru")}</strong> baru
-              </span>
-              <span className="text-status-pernah">
-                <strong className="font-display text-xl font-semibold tabular-nums">{jumlah("sudah_ada")}</strong> pernah
-              </span>
-              <span className="text-status-invalid">
-                <strong className="font-display text-xl font-semibold tabular-nums">{jumlah("tidak_valid")}</strong> tidak valid
-              </span>
-            </p>
-            <ul key={putaran} className="flex flex-col gap-4">
-              {daftar.map((h, i) => (
-                <li key={h.link} className="animate-masuk" style={stagger(i)}>
-                  <KartuDemo h={h} />
-                </li>
-              ))}
-            </ul>
-          </>
+      <div className="flex min-w-0 flex-col gap-4">
+        <IndexCard tab="Dibuat hari ini">
+          <div className="flex items-center gap-4">
+            <KontenThumb fileId={null} alt="Video contoh" fallbackIcon={Film} className="aspect-9/16 w-14 shrink-0 rounded-lg [&_svg]:size-5" />
+            <div className="flex min-w-0 flex-col gap-2">
+              <p className="font-display text-lg leading-snug font-semibold tracking-tight">{KONTEN_CONTOH.judul}</p>
+              <div className="flex flex-wrap items-center gap-1.5">
+                <StatusBadge status="draft" />
+                {KONTEN_CONTOH.tag.map((t) => (
+                  <TagChip key={t} nama={t} />
+                ))}
+              </div>
+            </div>
+          </div>
+        </IndexCard>
+        <div className="flex items-baseline justify-between gap-3">
+          <p className="text-sm font-semibold">Link produk</p>
+          <p aria-live="polite" className={drawerMetaClass}>
+            {pesan}
+          </p>
+        </div>
+        {link.length === 0 ? (
+          <p className="text-sm text-muted-foreground">Belum ada link. Tempel di kotak sebelah.</p>
+        ) : (
+          <ul className="surface-card divide-y">
+            {link.map((l, i) => (
+              <li key={kunciLink(l)} className="animate-masuk flex flex-col gap-0.5 p-3 md:px-4" style={stagger(i)}>
+                <span className="truncate text-sm text-primary">{l.link}</span>
+                <BarisLink l={l} />
+              </li>
+            ))}
+          </ul>
         )}
       </div>
     </div>
   );
 }
 
-function KartuDemo({ h }: { h: HasilDemo }) {
-  const link = <p className="line-clamp-2 text-sm font-medium break-all">{h.link}</p>;
-  switch (h.status) {
-    case "sudah_ada":
-      return (
-        <IndexCard tone="pernah" tab={<StatusLabel status="sudah_ada" label={`Pernah · ${PRODUK_CONTOH.tanggal}`} />}>
-          <div className="flex items-center gap-4">
-            <div className="flex min-w-0 flex-1 flex-col gap-1">
-              <p className="text-sm font-medium">{PRODUK_CONTOH.nama}</p>
-              <KodeProduk shopId={h.shopId} itemId={h.itemId} className="text-muted-foreground" />
-              <p className="text-xs text-muted-foreground">{PRODUK_CONTOH.meta}</p>
-            </div>
-            <ul className="flex shrink-0 gap-1.5" aria-label="Konten yang sudah ada">
-              {[1, 2, 3].map((n) => (
-                <li key={n}>
-                  <KontenThumb fileId={null} alt={`Video ${n}`} fallbackIcon={Film} className="aspect-9/16 w-9 rounded-lg md:w-11 [&_svg]:size-4" />
-                </li>
-              ))}
-            </ul>
-          </div>
-        </IndexCard>
-      );
-    case "baru":
-      return (
-        <IndexCard tone="baru" tab={<StatusLabel status="baru" />}>
-          <div className="flex flex-col gap-1">
-            {link}
-            <KodeProduk shopId={h.shopId} itemId={h.itemId} className="text-muted-foreground" />
-            <p className="text-xs text-muted-foreground">Belum pernah kamu buat. Bisa langsung disimpan setelah masuk.</p>
-          </div>
-        </IndexCard>
-      );
-    case "pendek":
-      return (
-        <IndexCard
-          tab={
-            <>
-              <Link2 className="size-3.5" aria-hidden="true" />
-              Link pendek
-            </>
-          }
-        >
-          <div className="flex flex-col gap-1">
-            {link}
-            <p className="text-xs text-muted-foreground">Link pendek dibuka saat kamu memakai Laci, lalu dicek dengan cara yang sama.</p>
-          </div>
-        </IndexCard>
-      );
-    case "tidak_valid":
-      return (
-        <IndexCard tone="invalid" tab={<StatusLabel status="tidak_valid" />}>
-          <div className="flex flex-col gap-2">
-            {link}
-            <details className="text-sm">
-              <summary className="flex min-h-11 w-fit cursor-pointer items-center rounded text-primary outline-none focus-visible:ring-3 focus-visible:ring-ring">Kenapa?</summary>
-              <p className="mt-2 text-muted-foreground">{h.alasan}</p>
-            </details>
-          </div>
-        </IndexCard>
-      );
-  }
+function BarisLink({ l }: { l: LinkDemo }) {
+  if (l.status === "pendek")
+    return (
+      <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
+        <Link2 className="size-3.5 shrink-0" aria-hidden="true" />
+        Link pendek dibuka saat kamu memakai Laci.
+      </span>
+    );
+  return (
+    <>
+      <KodeProduk shopId={l.shopId} itemId={l.itemId} className="text-muted-foreground" />
+      {l.status === "dipakai" ? (
+        <span className="text-xs text-status-pernah">
+          Juga dipakai di {PRODUK_DIPAKAI.video.length} video lain: {PRODUK_DIPAKAI.video.join(", ")}
+        </span>
+      ) : (
+        <span className="text-xs text-muted-foreground">Belum ada di video lain.</span>
+      )}
+    </>
+  );
 }

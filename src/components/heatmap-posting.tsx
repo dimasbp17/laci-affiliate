@@ -15,7 +15,7 @@ export function HeatmapPosting({ d }: { d: Pick<Dashboard, "harian" | "streak" |
   return (
       <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:gap-8">
     <div className="flex flex-col gap-3">
-    <div className="grid w-fit grid-cols-[repeat(7,--spacing(9))] gap-1.5 lg:grid-cols-[repeat(7,--spacing(7))]" aria-hidden="true">
+    <div className="grid w-full max-w-fit grid-cols-[repeat(7,minmax(0,--spacing(9)))] gap-1.5 lg:grid-cols-[repeat(7,minmax(0,--spacing(7)))]" aria-hidden="true">
         {INISIAL_HARI.map((h, i) => (
           <span key={i} className="text-center font-mono text-[11px] text-muted-foreground">
             {h}

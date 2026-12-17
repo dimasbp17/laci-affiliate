@@ -81,10 +81,10 @@ const og = await satori(
       el("span", { fontFamily: "Archivo", fontWeight: 600, fontSize: 44, letterSpacing: -1 }, "Laci"),
     ]),
     el("div", { display: "flex", flexDirection: "column", gap: 4, width: 1000, marginTop: "auto" }, [
-      el("span", { fontFamily: "Archivo", fontWeight: 700, fontSize: 72, lineHeight: 1.05, letterSpacing: -2 }, "Pernah bikin video produk ini belum?"),
-      el("span", { fontFamily: "Archivo", fontWeight: 700, fontSize: 72, lineHeight: 1.05, letterSpacing: -2, color: warna.heat1 }, "Laci tahu jawabannya."),
+      el("span", { fontFamily: "Archivo", fontWeight: 700, fontSize: 72, lineHeight: 1.05, letterSpacing: -2 }, "Semua video affiliate kamu,"),
+      el("span", { fontFamily: "Archivo", fontWeight: 700, fontSize: 72, lineHeight: 1.05, letterSpacing: -2, color: warna.heat1 }, "rapi di satu laci."),
     ]),
-    el("span", { fontFamily: "Geist", fontSize: 28, marginTop: 24, color: warna.tint }, "Catat dan cek konten affiliate Shopee. File tetap di Google Drive kamu."),
+    el("span", { fontFamily: "Geist", fontSize: 28, marginTop: 24, color: warna.tint }, "Arsip konten affiliate Shopee. File tetap di Google Drive kamu."),
   ]),
   {
     width: 1200,
