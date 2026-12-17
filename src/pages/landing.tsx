@@ -1,4 +1,4 @@
-import { Film, Link2 } from "lucide-react";
+import { ArrowRight, Film, Link2 } from "lucide-react";
 import { lazy, Suspense, useEffect, useRef, useState, type CSSProperties, type FormEvent } from "react";
 import { Link, Navigate } from "react-router";
 import { IndexCard, KodeProduk } from "@/components/index-card";
@@ -53,8 +53,15 @@ export function LandingPage() {
             </a>
           ))}
         </nav>
-        <Button asChild variant="outline">
-          <Link to="/masuk">Masuk</Link>
+        {/* Pil tint, bukan primary: tombol primary di layar ini milik hero (DESIGN §3). */}
+        <Button
+          asChild
+          className="group/masuk rounded-full bg-tint pr-3 pl-4 text-tint-foreground ring-1 ring-primary/20 ring-inset hover:bg-[color-mix(in_oklch,var(--tint),var(--primary)_12%)] md:h-10 md:pr-3 md:pl-4"
+        >
+          <Link to="/masuk">
+            Masuk
+            <ArrowRight aria-hidden="true" className="transition-transform duration-150 group-hover/masuk:translate-x-0.5" />
+          </Link>
         </Button>
         </div>
       </header>
