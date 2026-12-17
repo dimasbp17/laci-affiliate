@@ -1,5 +1,5 @@
 import { Copy, ExternalLink, FolderOpen, HardDrive, Loader2, Pencil, Send, Trash2, Upload, X } from "lucide-react";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router";
 import { toast } from "sonner";
 import type { HasilTempelLink, KontenDetail, KontenFile } from "@shared/api-types";
@@ -7,11 +7,11 @@ import { PLATFORM_LABEL, PLATFORMS, tolakUbahStatus, type FilePeran, type Platfo
 import { formatTanggal, toWIBDate } from "@shared/lib/date";
 import { MAX_CEK_LINKS } from "@shared/shopee";
 import { isiTemplate } from "@shared/template";
-import { DrawerLabel, drawerMetaClass } from "@/components/drawer-label";
+import { drawerMetaClass } from "@/components/drawer-label";
 import { FileDialog } from "@/components/file-dialog";
 import { FileTile } from "@/components/file-tile";
 import { Field } from "@/components/form-field";
-import { IndexCard, KodeProduk } from "@/components/index-card";
+import { KodeProduk } from "@/components/index-card";
 import { HapusKontenDialog, UbahKontenDialog } from "@/components/konten-aksi";
 import { TagChip } from "@/components/konten-daftar";
 import { DaftarUpload, TombolUpload, useTambahDariDrive, useUploadKonten } from "@/components/konten-upload";
@@ -96,6 +96,44 @@ export function KontenDetailPage() {
   );
 }
 
+/**
+ * Kepala tiap seksi detail: nomor dalam lingkaran, judul jelas, dan satu kalimat fungsi seksi.
+ * Lebih tegas dari DrawerLabel karena halaman ini panjang dan dibaca orang yang belum hafal isinya.
+ */
+function JudulSeksi({
+  nomor,
+  id,
+  deskripsi,
+  action,
+  children,
+}: {
+  nomor: number;
+  id: string;
+  deskripsi: string;
+  action?: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <div className="flex items-start gap-3">
+      <span
+        aria-hidden="true"
+        className="flex size-8 shrink-0 items-center justify-center rounded-full bg-tint font-mono text-xs font-semibold text-tint-foreground tabular-nums"
+      >
+        {nomor}
+      </span>
+      <div className="flex min-w-0 flex-1 flex-col gap-0.5 pt-1">
+        <div className="flex items-baseline justify-between gap-3">
+          <h2 id={id} className="font-display text-lg leading-tight font-semibold tracking-tight">
+            {children}
+          </h2>
+          {action}
+        </div>
+        <p className="text-sm text-muted-foreground">{deskripsi}</p>
+      </div>
+    </div>
+  );
+}
+
 /* ---------- 01 Kartu konten ---------- */
 
 function KartuKonten({ konten: k }: { konten: KontenDetail }) {
@@ -104,11 +142,16 @@ function KartuKonten({ konten: k }: { konten: KontenDetail }) {
   const terkunci = tolakUbahStatus("siap", k.posting.length > 0) !== null;
 
   return (
-    <section aria-labelledby="kartu-label" className="flex flex-col gap-5">
-      <DrawerLabel nomor={1} id="kartu-label">
+    <section aria-labelledby="kartu-label" className="surface-card flex flex-col gap-5 p-4 md:p-6">
+      <JudulSeksi
+        nomor={1}
+        id="kartu-label"
+        deskripsi="Status, tag, dan ringkasan isi konten ini."
+        action={<span className={drawerMetaClass}>Dibuat {formatTanggal(k.createdAt)}</span>}
+      >
         Kartu konten
-      </DrawerLabel>
-      <IndexCard tab={`Dibuat ${formatTanggal(k.createdAt)}`}>
+      </JudulSeksi>
+      <div>
         <div className="grid gap-5 md:grid-cols-2 md:gap-8">
           <div className="flex flex-col gap-3">
             <p className="text-xs text-muted-foreground">Status</p>
@@ -166,7 +209,7 @@ function KartuKonten({ konten: k }: { konten: KontenDetail }) {
             )}
           </dl>
         </div>
-      </IndexCard>
+      </div>
     </section>
   );
 }
@@ -204,10 +247,15 @@ function FileSection({ konten: k, utama }: { konten: KontenDetail; utama: boolea
   const grup = (["jadi", "mentah"] as const).map((p) => ({ peran: p, list: k.file.filter((f) => f.peran === p) }));
 
   return (
-    <section aria-labelledby="file-label" className="flex flex-col gap-5">
-      <DrawerLabel nomor={2} id="file-label" action={k.file.length > 0 && <span className={drawerMetaClass}>{k.file.length} file</span>}>
+    <section aria-labelledby="file-label" className="surface-card flex flex-col gap-5 p-4 md:p-6">
+      <JudulSeksi
+        nomor={2}
+        id="file-label"
+        deskripsi="Video atau foto jadi dan bahan mentahnya, tersimpan di Google Drive kamu."
+        action={k.file.length > 0 && <span className={drawerMetaClass}>{k.file.length} file</span>}
+      >
         File
-      </DrawerLabel>
+      </JudulSeksi>
       <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
         <div className="flex items-center gap-3">
           <span id="peran-label" className="text-sm text-muted-foreground">
@@ -313,10 +361,10 @@ function CaptionSection({ konten: k }: { konten: KontenDetail }) {
   }
 
   return (
-    <section aria-labelledby="caption-label" className="flex flex-col gap-5">
-      <DrawerLabel nomor={3} id="caption-label">
+    <section aria-labelledby="caption-label" className="surface-card flex flex-col gap-5 p-4 md:p-6">
+      <JudulSeksi nomor={3} id="caption-label" deskripsi="Teks dan hashtag yang kamu tempel saat posting. Bisa diisi dari template.">
         Caption
-      </DrawerLabel>
+      </JudulSeksi>
       <form onSubmit={simpan} className="grid gap-4 md:grid-cols-2">
         <div className="flex flex-col gap-4">
           <Field
@@ -411,17 +459,22 @@ function LinkSection({ konten: k }: { konten: KontenDetail }) {
   }
 
   return (
-    <section aria-labelledby="link-label" className="flex flex-col gap-5">
-      <DrawerLabel nomor={4} id="link-label" action={k.link.length > 0 && <span className={drawerMetaClass}>{k.link.length} produk</span>}>
+    <section aria-labelledby="link-label" className="surface-card flex flex-col gap-5 p-4 md:p-6">
+      <JudulSeksi
+        nomor={4}
+        id="link-label"
+        deskripsi="Link produk Shopee yang kamu pasang di video ini."
+        action={k.link.length > 0 && <span className={drawerMetaClass}>{k.link.length} produk</span>}
+      >
         Link produk
-      </DrawerLabel>
+      </JudulSeksi>
       {k.link.length === 0 && (
         <p className="text-sm text-muted-foreground">
           Belum ada link. Tempel link produk yang kamu tag di video ini, biasanya setelah posting. Boleh dikosongkan.
         </p>
       )}
       {k.link.length > 0 && (
-        <ul className="surface-card divide-y">
+        <ul className="divide-y rounded-xl border">
           {k.link.map((l) => (
             <li key={l.id} className="flex items-center gap-3 p-3 md:px-4">
               <div className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -500,14 +553,19 @@ function PostingSection({ konten: k, utama }: { konten: KontenDetail; utama: boo
   const hapus = useHapusPosting(k.id);
   const [open, setOpen] = useState(false);
   return (
-    <section aria-labelledby="posting-label" className="flex flex-col gap-5">
-      <DrawerLabel nomor={5} id="posting-label" action={k.posting.length > 0 && <span className={drawerMetaClass}>{k.posting.length} kali</span>}>
+    <section aria-labelledby="posting-label" className="surface-card flex flex-col gap-5 p-4 md:p-6">
+      <JudulSeksi
+        nomor={5}
+        id="posting-label"
+        deskripsi="Catatan di akun mana dan kapan video ini diposting."
+        action={k.posting.length > 0 && <span className={drawerMetaClass}>{k.posting.length} kali</span>}
+      >
         Posting
-      </DrawerLabel>
+      </JudulSeksi>
       {k.posting.length === 0 ? (
         <p className="text-sm text-muted-foreground">Belum pernah diposting. Catat setiap kali konten ini diposting, boleh ke beberapa akun.</p>
       ) : (
-        <ul className="surface-card divide-y">
+        <ul className="divide-y rounded-xl border">
           {k.posting.map((p) => (
             <li key={p.id} className="flex items-center gap-3 p-3 md:px-4">
               <div className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -644,12 +702,11 @@ function HapusKonten({ konten: k }: { konten: KontenDetail }) {
   const navigate = useNavigate();
 
   return (
-    <section aria-labelledby="hapus-label" className="flex flex-col gap-4">
-      <DrawerLabel nomor={6} id="hapus-label">
+    <section aria-labelledby="hapus-label" className="surface-card flex flex-col gap-5 p-4 md:p-6">
+      <JudulSeksi nomor={6} id="hapus-label" deskripsi="Catatan konten ini di Laci dihapus. File di Google Drive tetap aman.">
         Keluarkan dari laci
-      </DrawerLabel>
-      <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-        <p className="text-sm text-muted-foreground">Catatan konten ini di Laci dihapus. File di Google Drive tetap aman.</p>
+      </JudulSeksi>
+      <div className="flex">
         <Button variant="destructive" onClick={() => setOpen(true)} className="w-full md:w-auto">
           <Trash2 aria-hidden="true" />
           Hapus konten
