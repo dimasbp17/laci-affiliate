@@ -1,8 +1,10 @@
 import { decodeIdToken, generateCodeVerifier, generateState } from "arctic";
+import { eq } from "drizzle-orm";
 import { Hono, type Context } from "hono";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import type { AuthStatus } from "@shared/api-types";
-import { users } from "../db/schema";
+import { googleTokens, users } from "../db/schema";
+import { decrypt, importEncKey } from "../lib/crypto";
 import { encryptGoogleTokens, GOOGLE_SCOPES, googleClient, googleTokensUpsert } from "../lib/google";
 import { clearSessionCookie, deleteExpiredSessions, deleteSession, isHttps, newSession, readSession } from "../lib/session";
 import type { AppEnv } from "../types";
@@ -93,6 +95,28 @@ authRoutes.get("/google/callback", async (c) => {
 
 authRoutes.post("/logout", async (c) => {
   await deleteSession(c.get("db"), c.get("sessionId"));
+  clearSessionCookie(c);
+  return c.json({ ok: true });
+});
+
+/**
+ * Hapus akun: cabut izin Google, lalu hapus baris users. Semua data lain ikut terhapus lewat
+ * ON DELETE CASCADE (sesi, token, produk, konten, akun posting, template). File di Drive tidak disentuh.
+ */
+authRoutes.delete("/akun", async (c) => {
+  const db = c.get("db");
+  const userId = c.get("user").id;
+  const token = await db.select({ refresh: googleTokens.refreshTokenEnc }).from(googleTokens).where(eq(googleTokens.userId, userId)).get();
+  if (token) {
+    try {
+      const key = await importEncKey(c.env.TOKEN_ENC_KEY);
+      await googleClient(c.env).revokeToken(await decrypt(key, token.refresh));
+    } catch (err) {
+      // Token mungkin sudah dicabut dari akun Google; data tetap dihapus.
+      console.error("Cabut token Google gagal", err);
+    }
+  }
+  await db.delete(users).where(eq(users.id, userId));
   clearSessionCookie(c);
   return c.json({ ok: true });
 });

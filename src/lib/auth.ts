@@ -5,12 +5,14 @@ import { queryClient } from "./query-client";
 
 export const authStatusKey = ["auth", "status"] as const;
 
+export const authStatusQuery = {
+  queryKey: authStatusKey,
+  queryFn: ({ signal }: { signal: AbortSignal }) => api<AuthStatus>("/api/auth/status", { signal }),
+  staleTime: 5 * 60_000,
+};
+
 export function useAuthStatus() {
-  return useQuery({
-    queryKey: authStatusKey,
-    queryFn: ({ signal }) => api<AuthStatus>("/api/auth/status", { signal }),
-    staleTime: 5 * 60_000,
-  });
+  return useQuery(authStatusQuery);
 }
 
 /** Pengguna yang sedang login. Hanya dipakai di halaman setelah login (RequireAuth menjamin sudah login). */
@@ -20,6 +22,16 @@ export function useMe(): Me {
 
 /** Sesi habis di tengah jalan → anggap belum login; RequireAuth mengarahkan ke /masuk. */
 onUnauthorized(() => queryClient.setQueryData<AuthStatus>(authStatusKey, { user: null }));
+
+/** Hapus akun beserta semua datanya di Laci (file di Drive tetap), lalu kembali ke landing. */
+export function useHapusAkun() {
+  return useMutation({
+    mutationFn: () => api<{ ok: true }>("/api/auth/akun", { method: "DELETE" }),
+    // Muat ulang penuh: kalau cache login dikosongkan di SPA, RequireAuth/landing saling mengarahkan sampai /masuk.
+    // Cookie sesi sudah dihapus server, jadi landing tampil sebagai pengunjung baru.
+    onSuccess: () => window.location.replace("/"),
+  });
+}
 
 export function useLogout() {
   const qc = useQueryClient();
