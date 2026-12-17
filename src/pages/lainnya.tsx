@@ -12,6 +12,9 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { errorMessage } from "@/lib/api";
 import { useHapusAkun, useLogout, useMe } from "@/lib/auth";
+import { useDashboard } from "@/lib/konten";
+import { LogoMark } from "@/components/logo";
+import { formatNumber } from "@shared/lib/money";
 
 /** Profil, akun posting, template caption, tema, keluar, hapus akun. */
 export function LainnyaPage() {
@@ -24,13 +27,7 @@ export function LainnyaPage() {
         <DrawerLabel nomor={1} id="profil-label">
           Profil
         </DrawerLabel>
-        <div className="flex items-center gap-4 rounded-2xl bg-tint p-4 text-tint-foreground md:p-5">
-          <Avatar nama={me.nama} foto={me.foto} className="size-12" />
-          <div className="flex min-w-0 flex-col">
-            <p className="truncate font-display text-lg font-semibold">{me.nama}</p>
-            <p className="truncate text-xs text-muted-foreground">{me.email}</p>
-          </div>
-        </div>
+        <KartuProfil nama={me.nama} email={me.email} foto={me.foto} />
       </section>
 
       <AkunSection />
@@ -112,3 +109,35 @@ function HapusAkun() {
     </section>
   );
 }
+
+/** Profil di panel tint: identitas + tiga angka isi laci. Logomark besar samar di sudut sebagai motif Laci. */
+function KartuProfil({ nama, email, foto }: { nama: string; email: string; foto: string | null }) {
+  const d = useDashboard().data;
+  const angka = [
+    { nilai: d?.jumlahProduk, label: "produk" },
+    { nilai: d?.konten.diposting, label: "diposting" },
+    { nilai: d?.streak, label: "hari streak" },
+  ];
+  return (
+    <div className="relative overflow-hidden rounded-2xl bg-tint p-5 text-tint-foreground md:p-6">
+      <LogoMark className="pointer-events-none absolute -right-8 -bottom-10 size-44 opacity-[0.07] md:size-52" />
+      <div className="relative flex items-center gap-4">
+        <Avatar nama={nama} foto={foto} className="size-14 text-lg ring-4 ring-card md:size-16" />
+        <div className="flex min-w-0 flex-col gap-0.5">
+          <p className="truncate font-display text-xl font-semibold tracking-tight md:text-2xl">{nama}</p>
+          <p className="truncate font-mono text-xs text-tint-foreground/80">{email}</p>
+        </div>
+      </div>
+      <dl className="relative mt-5 grid grid-cols-3 divide-x divide-primary/15 border-t border-primary/15 pt-4">
+        {angka.map((a) => (
+          // dt dulu di DOM (urutan dl yang benar), angka tampil di atas lewat flex-col-reverse.
+          <div key={a.label} className="flex flex-col-reverse gap-0.5 px-3 first:pl-0">
+            <dt className="text-xs text-tint-foreground/80">{a.label}</dt>
+            <dd className="font-display text-2xl font-semibold tabular-nums md:text-3xl">{a.nilai === undefined ? "–" : formatNumber(a.nilai)}</dd>
+          </div>
+        ))}
+      </dl>
+    </div>
+  );
+}
+
