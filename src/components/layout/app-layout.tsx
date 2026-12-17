@@ -9,6 +9,8 @@ export function AppLayout() {
   const [slot, setSlot] = useState<HTMLDivElement | null>(null);
   return (
     <div className="flex min-h-dvh bg-background">
+      {/* Cadangan untuk X-Robots-Tag di public/_headers: halaman aplikasi tidak diindeks. */}
+      <meta name="robots" content="noindex, nofollow" />
       <AppSidebar />
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-30 bg-background pt-safe">

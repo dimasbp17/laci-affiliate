@@ -1,9 +1,8 @@
 import type { ComponentType } from "react";
 import { createBrowserRouter, type RouteObject } from "react-router";
 import { RequireAuth } from "@/components/auth-gate";
-import { AppLayout } from "@/components/layout/app-layout";
 import { Splash } from "@/components/splash";
-import { MasukPage } from "@/pages/masuk";
+import { LandingPage } from "@/pages/landing";
 import { NotFoundPage } from "@/pages/not-found";
 import { RouteErrorPage } from "@/pages/route-error";
 
@@ -38,13 +37,23 @@ export const router = createBrowserRouter([
     errorElement: <RouteErrorPage />,
     HydrateFallback: Splash,
     children: [
-      { path: "/", lazy: page(() => import("@/pages/landing"), (m) => m.LandingPage) },
-      { path: "/masuk", element: <MasukPage /> },
+      // Landing tidak lazy: halaman pertama pengunjung baru, jangan tambah satu putaran unduh sebelum hero tampil.
+      { path: "/", Component: LandingPage },
+      { path: "/privasi", lazy: page(() => import("@/pages/legal"), (m) => m.PrivasiPage) },
+      { path: "/ketentuan", lazy: page(() => import("@/pages/legal"), (m) => m.KetentuanPage) },
+      { path: "/masuk", lazy: page(() => import("@/pages/masuk"), (m) => m.MasukPage) },
       {
-        element: (
-          <RequireAuth>
-            <AppLayout />
-          </RequireAuth>
+        // Layout aplikasi dimuat terpisah supaya tidak ikut ke bundle landing.
+        lazy: page(
+          () => import("@/components/layout/app-layout"),
+          ({ AppLayout }) =>
+            function AppShell() {
+              return (
+                <RequireAuth>
+                  <AppLayout />
+                </RequireAuth>
+              );
+            },
         ),
         children: [
           { path: "/beranda", lazy: page(() => import("@/pages/beranda"), (m) => m.BerandaPage) },

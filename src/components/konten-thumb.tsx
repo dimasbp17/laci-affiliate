@@ -14,7 +14,8 @@ export function KontenThumb({
   label,
   className,
 }: {
-  kontenId: number;
+  /** null = langsung tampilan pengganti (contoh di landing, tanpa memanggil API). */
+  kontenId: number | null;
   alt: string;
   fallbackIcon: LucideIcon;
   large?: boolean;
@@ -23,7 +24,7 @@ export function KontenThumb({
   className?: string;
 }) {
   const [gagal, setGagal] = useState(false);
-  if (gagal) {
+  if (gagal || kontenId === null) {
     return (
       <span
         {...(alt ? { role: "img", "aria-label": alt } : { "aria-hidden": true })}

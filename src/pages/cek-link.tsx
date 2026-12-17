@@ -12,7 +12,7 @@ import { KontenThumb } from "@/components/konten-thumb";
 import { PageHeader } from "@/components/page-header";
 import { ProdukFields } from "@/components/produk-fields";
 import { ErrorState } from "@/components/states";
-import { STATUS } from "@/components/status-badge";
+import { StatusLabel as Tab } from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { errorMessage } from "@/lib/api";
@@ -35,16 +35,6 @@ const keyOf = (h: { shopId: string; itemId: string }) => `${h.shopId}.${h.itemId
 const formAwal = (h: Baru): ProdukForm => ({ ...FORM_KOSONG, linkAffiliate: linkAffiliateDari(h.link) ?? "" });
 /** Masuk bertahap 30ms per baris, maksimal 10 baris (DESIGN v2 §9). */
 const stagger = (i: number) => ({ "--i": Math.min(i, 9) }) as CSSProperties;
-
-function Tab({ status, label }: { status: keyof typeof STATUS; label?: string }) {
-  const { icon: Icon, label: def } = STATUS[status];
-  return (
-    <>
-      <Icon className="size-3.5" aria-hidden="true" />
-      {label ?? def}
-    </>
-  );
-}
 
 export function CekLinkPage() {
   const location = useLocation();

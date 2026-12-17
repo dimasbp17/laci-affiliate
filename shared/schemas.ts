@@ -1,9 +1,10 @@
 import { z } from "zod";
 import { KONTEN_STATUS, PLATFORMS } from "./konten.ts";
+import { MAX_CEK_LINKS } from "./shopee.ts";
 
 /** Skema zod bersama: validasi server (worker) dan form (src). */
 
-export const MAX_CEK_LINKS = 50;
+export { MAX_CEK_LINKS };
 export const MAX_HARGA = 1_000_000_000;
 
 /** Teks opsional: kosong / spasi saja → null. */

@@ -25,3 +25,14 @@ export function StatusBadge({ status, label, className }: { status: Status; labe
     </span>
   );
 }
+
+/** Isi IndexTab kartu hasil cek: ikon + label status, tanpa bentuk badge. */
+export function StatusLabel({ status, label }: { status: Status; label?: string }) {
+  const { label: defaultLabel, icon: Icon } = STATUS[status];
+  return (
+    <>
+      <Icon className="size-3.5" aria-hidden="true" />
+      {label ?? defaultLabel}
+    </>
+  );
+}

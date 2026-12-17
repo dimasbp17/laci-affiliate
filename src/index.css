@@ -177,6 +177,29 @@
   animation-delay: calc(var(--i, 0) * 30ms);
 }
 
+/* Link menu landing (#cara-kerja, …) menggulir halus; hanya di landing supaya pindah halaman di app tetap instan.
+   "Kurangi gerakan" mematikannya lewat aturan di bawah. */
+html:has([data-landing]) {
+  scroll-behavior: smooth;
+}
+
+/* Seksi landing muncul halus saat discroll. Browser tanpa scroll-driven animation langsung menampilkannya. */
+@keyframes muncul {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+@utility reveal {
+  @media (prefers-reduced-motion: no-preference) {
+    @supports (animation-timeline: view()) {
+      animation: muncul linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 35%;
+    }
+  }
+}
+
 /* DESIGN §9: hormati "kurangi gerakan". Spinner tetap berputar sebagai tanda proses. */
 @media (prefers-reduced-motion: reduce) {
   *,
