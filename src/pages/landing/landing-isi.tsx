@@ -571,6 +571,10 @@ const FAQ: [string, string][] = [
     "Tidak. Laci hanya membaca ID toko dan ID produk dari link yang kamu tempel, supaya produk yang sama bisa dikenali di video lain.",
   ],
   [
+    "Bisa untuk link selain Shopee, misalnya TikTok Shop, Tokopedia, atau Lazada?",
+    "Belum. Saat ini Laci hanya mengenali link produk Shopee Indonesia, termasuk link pendek dan link affiliate. Link dari marketplace lain ditandai tidak valid dan tidak disimpan. Akun posting tetap boleh TikTok, Instagram, atau Facebook.",
+  ],
+  [
     "Bisa dipakai di HP?",
     "Bisa, lewat browser. Tampilannya dirancang untuk layar HP dulu, dan Laci bisa dipasang di layar utama supaya terbuka seperti aplikasi.",
   ],
@@ -587,23 +591,51 @@ function Faq() {
         FAQ
       </DrawerLabel>
       {/* shortcut: <details name> bawaan browser, bukan Accordion shadcn (registry tidak terjangkau saat dibuat); ganti kalau butuh animasi buka-tutup. */}
-      <div data-stagger className="flex max-w-3xl flex-col divide-y border-y">
-        {FAQ.map(([tanya, jawab]) => (
-          <details key={tanya} name="faq" className="group">
-            <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 rounded py-3 font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
-              {tanya}
-              <ChevronDown
-                className="size-5 shrink-0 text-muted-foreground transition-transform duration-150 group-open:rotate-180"
-                aria-hidden="true"
-              />
-            </summary>
-            <p className="max-w-2xl pb-5 text-sm leading-relaxed text-muted-foreground md:text-base">
-              {jawab}
-            </p>
-          </details>
-        ))}
+      <div className="grid items-center gap-12 lg:grid-cols-[minmax(0,48rem)_minmax(0,1fr)]">
+        <div data-stagger className="flex max-w-3xl flex-col divide-y border-y">
+          {FAQ.map(([tanya, jawab]) => (
+            <details key={tanya} name="faq" className="group">
+              <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 rounded py-3 font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+                {tanya}
+                <ChevronDown
+                  className="size-5 shrink-0 text-muted-foreground transition-transform duration-150 group-open:rotate-180"
+                  aria-hidden="true"
+                />
+              </summary>
+              <p className="max-w-2xl pb-5 text-sm leading-relaxed text-muted-foreground md:text-base">
+                {jawab}
+              </p>
+            </details>
+          ))}
+        </div>
+      <KartuTanya className="mx-auto hidden w-full max-w-64 lg:block" />
       </div>
     </Pita>
+  );
+}
+
+/** Ornamen FAQ: kartu indeks bertab "TANYA" dengan tanda tanya, dibalas gelembung jawaban. Gaya garis sama dengan LemariLaci. Dekoratif. */
+function KartuTanya({ className }: { className?: string }) {
+  const garis = { stroke: "currentColor", strokeOpacity: 0.22, strokeWidth: 2 };
+  return (
+    <svg viewBox="0 0 240 230" aria-hidden="true" className={cn("text-primary", className)}>
+      <rect x="74" y="34" width="130" height="150" rx="12" fill="var(--card)" fillOpacity="0.6" transform="rotate(9 139 109)" {...garis} />
+      <g transform="rotate(-4 110 125)">
+        <rect x="40" y="32" width="62" height="22" rx="6" fill="var(--tint)" />
+        <text x="49" y="47" fontSize="10" fontWeight="600" fontFamily="var(--font-mono)" letterSpacing="1" fill="var(--tint-foreground)">
+          TANYA
+        </text>
+        <rect x="40" y="48" width="140" height="160" rx="12" fill="var(--card)" {...garis} />
+        <text x="110" y="148" textAnchor="middle" fontSize="80" fontWeight="700" fontFamily="var(--font-display)" fill="currentColor">
+          ?
+        </text>
+        <path d="M64 176h72M64 190h46" stroke="currentColor" strokeOpacity="0.25" strokeWidth="4" strokeLinecap="round" />
+      </g>
+      <g>
+        <path d="M152 150h52a14 14 0 0 1 14 14v18a14 14 0 0 1-14 14h-30l-14 12v-12h-8a14 14 0 0 1-14-14v-18a14 14 0 0 1 14-14z" fill="var(--status-baru-soft)" stroke="var(--status-baru)" strokeOpacity="0.45" strokeWidth="2" />
+        <path d="M164 173l8 8 16-16" fill="none" stroke="var(--status-baru)" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+      </g>
+    </svg>
   );
 }
 
