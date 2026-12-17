@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { CircleAlert, ExternalLink, ImageIcon, Loader2, Unlink } from "lucide-react";
 import { toast } from "sonner";
 import type { KontenFile } from "@shared/api-types";
@@ -8,29 +9,38 @@ import { errorMessage } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { useFileDrive, useLepasFile, useTambahFile } from "@/lib/konten";
 
-/** Pratinjau satu file + lepas dari konten. File di Drive tidak pernah dihapus. */
+/** Pratinjau satu file + lepas dari konten (opsional: file dipindah ke sampah Drive). */
 export function FileDialog({ kontenId, file: f, onClose }: { kontenId: number; file: KontenFile; onClose: () => void }) {
   const lepas = useLepasFile(kontenId);
   const tambah = useTambahFile(kontenId);
+  // Lepas butuh konfirmasi: di sana pengguna memilih apakah file ikut dibuang ke sampah Drive.
+  const [konfirmasi, setKonfirmasi] = useState(false);
+  const [sampah, setSampah] = useState(false);
 
   function lepaskan() {
-    lepas.mutate(f.id, {
-      onSuccess: () => {
-        onClose();
-        // Lepas tidak menyentuh Drive, jadi urungkan cukup mencatat ulang file yang sama.
-        toast.success("File dilepas dari konten", {
-          action: {
-            label: "Urungkan",
-            onClick: () =>
-              tambah.mutate(
-                { peran: f.peran, files: [{ gdriveFileId: f.gdriveFileId, namaFile: f.namaFile, mimeType: f.mimeType }] },
-                { onError: (err) => toast.error(errorMessage(err)) },
-              ),
-          },
-        });
+    lepas.mutate(
+      { fileId: f.id, sampah },
+      {
+        onSuccess: (h) => {
+          onClose();
+          if (h.sampah === "gagal")
+            return toast.warning("File dilepas, tapi tidak bisa dipindahkan ke sampah Drive. Hapus sendiri dari Google Drive kalau perlu.");
+          if (h.sampah === "dipindah") return toast.success("File dilepas dan dipindahkan ke sampah Drive");
+          // Drive tidak disentuh, jadi urungkan cukup mencatat ulang file yang sama.
+          toast.success(h.sampah === "dilewati" ? "File dilepas. Tetap di Drive karena dipakai konten lain." : "File dilepas dari konten", {
+            action: {
+              label: "Urungkan",
+              onClick: () =>
+                tambah.mutate(
+                  { peran: f.peran, files: [{ gdriveFileId: f.gdriveFileId, namaFile: f.namaFile, mimeType: f.mimeType }] },
+                  { onError: (err) => toast.error(errorMessage(err)) },
+                ),
+            },
+          });
+        },
+        onError: (err) => toast.error(errorMessage(err)),
       },
-      onError: (err) => toast.error(errorMessage(err)),
-    });
+    );
   }
 
   return (
@@ -45,15 +55,55 @@ export function FileDialog({ kontenId, file: f, onClose }: { kontenId: number; f
       }
       description={f.tipe === "video" ? "Video" : "Foto"}
       footer={
-        <>
-          <Button variant="ghost" className="text-destructive" disabled={lepas.isPending} onClick={lepaskan}>
-            {lepas.isPending ? <Loader2 className="animate-spin" aria-hidden="true" /> : <Unlink aria-hidden="true" />}
+        konfirmasi ? (
+          <>
+            <Button variant="destructive" disabled={lepas.isPending} onClick={lepaskan}>
+              {lepas.isPending ? <Loader2 className="animate-spin" aria-hidden="true" /> : <Unlink aria-hidden="true" />}
+              {sampah ? "Lepas & buang ke sampah" : "Lepas file"}
+            </Button>
+            <Button variant="outline" disabled={lepas.isPending} onClick={() => setKonfirmasi(false)}>
+              Batal
+            </Button>
+          </>
+        ) : (
+          <Button
+            variant="ghost"
+            className="text-destructive"
+            onClick={() => {
+              setSampah(false);
+              setKonfirmasi(true);
+            }}
+          >
+            <Unlink aria-hidden="true" />
             Lepas dari konten
           </Button>
-        </>
+        )
       }
     >
-      <Pratinjau file={f} />
+      {konfirmasi ? (
+        <div className="flex flex-col gap-4 py-1">
+          <p className="text-sm">
+            File ini dilepas dari konten.{" "}
+            {sampah
+              ? "File-nya juga dipindah ke sampah Google Drive dan masih bisa dipulihkan selama 30 hari."
+              : "File-nya tetap ada di Google Drive kamu."}
+          </p>
+          <label className="flex cursor-pointer items-start gap-3 rounded-xl border p-3 has-checked:border-destructive/40 has-checked:bg-status-invalid-soft">
+            <input
+              type="checkbox"
+              checked={sampah}
+              onChange={(e) => setSampah(e.target.checked)}
+              className="mt-0.5 size-4 shrink-0 accent-destructive"
+            />
+            <span className="flex flex-col gap-0.5 text-sm">
+              <span className="font-medium">Pindahkan juga ke sampah Google Drive</span>
+              <span className="text-xs text-muted-foreground">Dilewati kalau file ini juga dipakai konten lain.</span>
+            </span>
+          </label>
+        </div>
+      ) : (
+        <Pratinjau file={f} />
+      )}
     </ResponsiveDialog>
   );
 }

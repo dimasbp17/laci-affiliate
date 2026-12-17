@@ -1,6 +1,6 @@
 import { and, count, desc, eq, getTableColumns, inArray, ne, sql, type SQL } from "drizzle-orm";
 import { Hono } from "hono";
-import type { HasilHapusKonten, HasilTempelLink } from "@shared/api-types";
+import type { HasilHapusKonten, HasilLepasFile, HasilTempelLink } from "@shared/api-types";
 import { postingSama, tipeDariMime, tolakUbahStatus, type KontenTipe } from "@shared/konten";
 import { KONTEN_PER_HALAMAN, parseKontenQuery } from "@shared/konten-filter";
 import { tambahHari, toWIBDate, wibDateToInstant } from "@shared/lib/date";
@@ -329,15 +329,32 @@ kontenRoutes.patch("/:id/file/:fileId", async (c) => {
 });
 
 /** Lepas file dari konten; file di Google Drive tidak disentuh. */
+/**
+ * Lepas file dari konten. Dengan ?sampah=1 file-nya juga dipindah ke Sampah Drive, kecuali masih dipakai
+ * konten lain (aturan sama dengan hapus konten, `rencanaSampah`). Gagal di Drive tidak membatalkan pelepasan.
+ */
 kontenRoutes.delete("/:id/file/:fileId", async (c) => {
-  const row = await c
-    .get("db")
-    .delete(kontenFile)
-    .where(milikFile(c.req.param(), c.get("user").id))
-    .returning({ id: kontenFile.id })
-    .get();
+  const db = c.get("db");
+  const userId = c.get("user").id;
+  const row = await db.delete(kontenFile).where(milikFile(c.req.param(), userId)).returning({ f: kontenFile.gdriveFileId }).get();
   if (!row) throw fileTidakAda();
-  return c.json({ ok: true });
+  if (c.req.query("sampah") !== "1") return c.json({ ok: true } satisfies HasilLepasFile);
+
+  const lain = await db
+    .select({ f: kontenFile.gdriveFileId })
+    .from(kontenFile)
+    .where(and(eq(kontenFile.userId, userId), eq(kontenFile.gdriveFileId, row.f)))
+    .limit(1)
+    .all();
+  const rencana = rencanaSampah([row.f], new Set(lain.map((r) => r.f)), { id: null, lama: false });
+  if (!rencana.file.length) return c.json({ ok: true, sampah: "dilewati" } satisfies HasilLepasFile);
+  try {
+    await pindahKeSampah(c.env, db, userId, row.f);
+  } catch (e) {
+    // Sudah tidak ada di Drive = tidak ada yang perlu dibuang.
+    if (!(e instanceof HttpError && e.code === "drive_not_found")) return c.json({ ok: true, sampah: "gagal" } satisfies HasilLepasFile);
+  }
+  return c.json({ ok: true, sampah: "dipindah" } satisfies HasilLepasFile);
 });
 
 /* ---------- Link produk ---------- */

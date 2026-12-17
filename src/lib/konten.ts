@@ -4,6 +4,7 @@ import type {
   Dashboard,
   HasilCariLink,
   HasilHapusKonten,
+  HasilLepasFile,
   HasilTempelLink,
   KontenDetail,
   KontenHalaman,
@@ -108,7 +109,9 @@ export const useTambahFile = (id: number) =>
   );
 
 export const useLepasFile = (id: number) =>
-  useMutasiKonten((fileId: number) => api<{ ok: true }>(`/api/konten/${id}/file/${fileId}`, { method: "DELETE" }));
+  useMutasiKonten(({ fileId, sampah }: { fileId: number; sampah: boolean }) =>
+    api<HasilLepasFile>(`/api/konten/${id}/file/${fileId}${sampah ? "?sampah=1" : ""}`, { method: "DELETE" }),
+  );
 
 export const useTempelLink = (id: number) =>
   useMutasiKonten((teks: string) => api<HasilTempelLink>(`/api/konten/${id}/link`, { method: "POST", body: { teks } }));
