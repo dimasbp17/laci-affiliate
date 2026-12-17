@@ -10,3 +10,7 @@ scripts/seed.sql
 
 # Catatan lokal untuk Claude Code
 CLAUDE.md
+
+# Screenshot pengecekan UI & pengaturan lokal Claude Code
+.antislop-shots/
+.claude/
