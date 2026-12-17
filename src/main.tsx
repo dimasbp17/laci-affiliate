@@ -10,6 +10,13 @@ import { queryClient } from "@/lib/query-client";
 import { router } from "@/router";
 import "./index.css";
 
+// Hanya di build produksi: di dev, cache service worker mengganggu HMR.
+if (import.meta.env.PROD && "serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("/sw.js").catch((err) => console.warn("Service worker gagal didaftarkan", err));
+  });
+}
+
 // Status login dibutuhkan setiap halaman pertama (landing atau app): minta sekarang, paralel dengan render.
 void queryClient.prefetchQuery(authStatusQuery);
 
