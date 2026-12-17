@@ -14,7 +14,7 @@ Web untuk affiliate Shopee **mengorganisasi konten video/foto** promosi, dengan 
 
 - File konten TIDAK diupload ke server kita. File tetap di Google Drive milik user; web hanya menyimpan ID file/folder Drive dan metadata. Upload dari web dikirim langsung dari browser ke Drive user, tidak lewat server.
 - **Konten (satu video/postingan) adalah pusat aplikasi.** Alur kerja nyata affiliate: buat video dulu → upload ke Shopee Video → di sana menempel satu atau beberapa produk (sering dari toko berbeda) → isi caption → posting. Link produk baru ada di akhir, dan satu barang bisa punya banyak link dari banyak toko.
-- Alur utama: buat konten → upload file jadi/mentah ke Drive → tandai siap posting → posting di aplikasi (di luar Laci) → tandai diposting + catat link produk yang ditempel → (nanti) lacak komisi.
+- Alur utama: buat konten → upload video/foto ke Drive → tandai siap posting → posting di aplikasi (di luar Laci) → tandai diposting + catat link produk yang ditempel → (nanti) lacak komisi.
 - Link produk adalah **catatan di konten**, bukan entitas utama. Pengelompokan cukup lewat judul dan tag (mis. `lampu`). Tidak ada entitas "produk" terpisah (keputusan 17 Des 2026, pilihan B).
 - Cari link tetap ada sebagai fitur pencarian sekunder: tempel link Shopee → video mana saja yang pernah menempel link itu.
 
@@ -105,7 +105,7 @@ Model v1 berpusat pada produk: 1 produk = 1 link Shopee (`UNIQUE (user_id, shop_
 
 Semua query tetap WAJIB difilter `user_id`. Hapus konten ikut menghapus file/tag/link/posting di DB. File di Drive tidak disentuh, kecuali pengguna memilih "pindahkan juga ke sampah Google Drive" di dialog hapus: file konten dipindah ke Sampah Drive (masih bisa dipulihkan 30 hari), file yang juga dipakai konten lain dilewati, folder konten ikut hanya kalau miliknya sendiri (bukan folder hasil migrasi) dan tidak ada file yang dilewati. Gagal di Drive tidak membatalkan penghapusan, hanya dilaporkan.
 
-**Folder Drive:** `Laci/<YYYY-MM> <judul>/` untuk file jadi, subfolder `mentah/` untuk file mentah. ID folder disimpan di `konten.gdrive_folder_id`, jadi mengganti judul tidak memecah folder (folder di Drive tidak ikut di-rename). Konten hasil migrasi v1 memakai folder lama `Laci/<nama produk>` yang dicari sekali lalu ID-nya disimpan.
+**Folder Drive:** `Laci/<YYYY-MM> <judul>/` (subfolder `mentah/` hanya ada di data lama). ID folder disimpan di `konten.gdrive_folder_id`, jadi mengganti judul tidak memecah folder (folder di Drive tidak ikut di-rename). Konten hasil migrasi v1 memakai folder lama `Laci/<nama produk>` yang dicari sekali lalu ID-nya disimpan.
 
 ### Migrasi data v1 → v2 (satu migrasi SQL)
 
@@ -134,7 +134,7 @@ Semua query tetap WAJIB difilter `user_id`. Hapus konten ikut menghapus file/tag
 - **Buat konten** (`/konten/baru`): judul + tag + pilih file (opsional, bisa langsung banyak). Simpan → konten dibuat → pindah ke detail dan upload file yang dipilih langsung berjalan di sana.
 - **Detail konten** (`/konten/:id`):
   1. Kartu konten: judul, tag, status (ubah langsung), tanggal dibuat.
-  2. File: grid file jadi dan mentah (dipisah), Upload video/foto (pilih peran), Tambah dari Drive, ubah peran, lepas file.
+  2. File: satu grid file, Upload video/foto, Tambah dari Drive, lepas file. Pembedaan file jadi/bahan mentah dihapus dari UI (17 Des 2026): semua file yang diupload dianggap file jadi. Kolom `peran` dan API-nya dibiarkan untuk data lama; file `mentah` lama tampil di daftar yang sama.
   3. Caption & hashtag: template, salin sekali klik.
   4. Link produk: tempel banyak link; tiap link tampil dengan kode toko/produk, tombol salin, dan keterangan "juga dipakai di N video lain" (tautan ke pencarian). Boleh kosong.
   5. Posting: riwayat (platform, akun, tanggal); tombol **Tandai diposting** → dialog akun + tanggal (default hari ini) + kolom tempel link produk.
@@ -152,7 +152,7 @@ Semua query tetap WAJIB difilter `user_id`. Hapus konten ikut menghapus file/tag
 - Posisi baru: arsip & organisasi konten affiliate dengan penyimpanan di Google Drive milik user. Tagline, demo interaktif, dan seksi Cara kerja ditulis ulang mengikuti alur v2. Tetap mengikuti DESIGN.md (pengecualian blob hero tetap berlaku).
 
 ### Keputusan yang perlu dikonfirmasi sebelum V2-1
-- File mentah dicatat di Laci (peran `jadi | mentah`)? Default spesifikasi ini: ya.
+- File mentah dicatat di Laci? Diputuskan tidak: semua file dianggap file jadi (lihat seksi File).
 - Satu konten diposting ke beberapa platform/akun (tabel `posting`)? Default: ya.
 - Nama link produk opsional (Laci tidak mengambil data dari Shopee). Default: opsional.
 

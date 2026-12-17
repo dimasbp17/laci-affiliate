@@ -1,6 +1,6 @@
 # Laci
 
-**Laci Affiliate**: arsip konten affiliate Shopee di Google Drive kamu. Satu konten = satu video: file jadi dan bahan mentahnya, caption, link produk yang ditempel (boleh banyak, dari toko berbeda), dan catatan posting per akun. Tempel link produk untuk tahu video mana saja yang pernah memakainya. File tetap di Google Drive kamu; Laci hanya menyimpan ID file dan catatannya.
+**Laci Affiliate**: arsip konten affiliate Shopee di Google Drive kamu. Satu konten = satu video: file video/fotonya, caption, link produk yang ditempel (boleh banyak, dari toko berbeda), dan catatan posting per akun. Tempel link produk untuk tahu video mana saja yang pernah memakainya. File tetap di Google Drive kamu; Laci hanya menyimpan ID file dan catatannya.
 
 **Stack:** React 19 + Vite + Tailwind 4 + shadcn/ui, Hono di Cloudflare Workers, Cloudflare D1 + Drizzle, Zod, TanStack Query, Vitest. Arsitektur & aturan kode: lihat `CLAUDE.md`. Desain: `DESIGN.md`.
 

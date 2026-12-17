@@ -115,7 +115,7 @@ Token CSS shadcn (oklch) di `src/index.css`, didaftarkan lewat `@theme inline`.
 | Konten | `siap` | status-siap | `Clock` | "Siap posting" |
 | Konten | `diposting` | status-baru | `Send` | "Diposting" |
 
-Status `diposting` tidak dipilih manual: konten berstatus diposting selama punya catatan posting. Peran file (`jadi`/`mentah`) bukan status; tampil sebagai pengelompokan "File jadi" / "Bahan mentah", tanpa warna.
+Status `diposting` tidak dipilih manual: konten berstatus diposting selama punya catatan posting. File tidak dibedakan jadi/mentah di UI: semua file konten tampil dalam satu grid.
 
 ### Aturan warna
 - `primary` untuk aksi utama, link, navigasi aktif, fokus. Maksimal satu tombol `primary` per layar.
@@ -224,7 +224,7 @@ Desktop: baris 2 (hero) lebar penuh; baris 4 dan 5 bisa berdampingan (`grid-cols
 
 ### Grid file
 - 9:16 untuk video, 1:1 untuk foto. Masonry (`columns-2 md:columns-4 lg:columns-5`, item `break-inside-avoid`) supaya foto di samping video tidak menyisakan lubang. Ikon `Play` di tengah video, nama file mono 11px di bawah thumbnail. Tanpa badge status (status milik konten, bukan file).
-- Dikelompokkan "File jadi" lalu "Bahan mentah", masing-masing judul kecil + jumlah mono.
+- Satu grid, tanpa pengelompokan peran.
 
 ### Tag
 - Chip netral `bg-muted rounded-full text-xs`, minimal 24px tinggi bila bisa diklik (membuka daftar konten dengan filter tag itu). Input tag: dipisah koma, saran "Pernah dipakai" sebagai chip `+ nama` sekali ketuk.
@@ -237,7 +237,7 @@ Desktop: baris 2 (hero) lebar penuh; baris 4 dan 5 bisa berdampingan (`grid-cols
 ### Halaman lain
 - **Konten:** tombol primary "Buat konten" di top bar (disembunyikan saat laci kosong, karena keadaan kosong sudah membawa tombol yang sama). `01 · LACI KONTEN` dengan jumlah di kanan (`drawerMetaClass`), baris cari + tombol tampilan tabel/kartu, filter status/tag/platform/akun/tanggal posting (di HP dilipat di balik tombol "Filter (n)"), paginasi server.
 - **Buat konten:** `01 · KONTEN` (judul, tag) dan `02 · FILE (OPSIONAL)` (pilih peran + pilih file), tombol primary "Simpan konten" / "Simpan & upload N file" menempel di bawah pada HP. Setelah simpan, pindah ke detail dan upload berjalan di sana.
-- **Detail konten:** judul top bar boleh dua baris (`line-clamp-2`), tombol pensil untuk ubah judul & tag. `01 · KARTU KONTEN` (kartu indeks: status draft/siap sebagai toggle, terkunci saat sudah ada posting; tag; angka file jadi/bahan mentah/link), `02 · FILE` (pilih "Simpan sebagai", Upload video/foto + outline Tambah dari Drive, grid file per peran; klik file → dialog pratinjau, pindah peran, lepas dengan Urungkan), `03 · CAPTION` (template, caption, hashtag, salin), `04 · LINK PRODUK` (daftar `surface-card divide-y`: link, kode mono, "Juga dipakai di N video lain", salin, hapus; textarea tempel di bawah), `05 · POSTING` (riwayat akun · platform · tanggal, tombol "Tandai diposting" → dialog akun, tanggal, tempel link opsional), `06 · KELUARKAN DARI LACI`.
+- **Detail konten:** judul top bar boleh dua baris (`line-clamp-2`), tombol pensil untuk ubah judul & tag. `01 · KARTU KONTEN` (kartu indeks: status draft/siap sebagai toggle, terkunci saat sudah ada posting; tag; angka file/link/posting), `02 · FILE` (Upload video/foto + outline Tambah dari Drive, satu grid file; klik file → dialog pratinjau, lepas dengan Urungkan), `03 · CAPTION` (template, caption, hashtag, salin), `04 · LINK PRODUK` (daftar `surface-card divide-y`: link, kode mono, "Juga dipakai di N video lain", salin, hapus; textarea tempel di bawah), `05 · POSTING` (riwayat akun · platform · tanggal, tombol "Tandai diposting" → dialog akun, tanggal, tempel link opsional), `06 · KELUARKAN DARI LACI`.
 - **Kepala seksi di detail konten** (`JudulSeksi`, pengecualian dari `DrawerLabel`): nomor dalam lingkaran `bg-tint` 32px, judul `font-display text-lg`, satu kalimat fungsi seksi `text-sm muted-foreground`, keterangan kecil di kanan judul. Tiap seksi satu kartu putih (`surface-card p-4 md:p-6`); daftar di dalamnya (link, posting) memakai `rounded-xl border divide-y`, bukan kartu di dalam kartu. Tanggal dibuat tampil di kanan judul seksi 1 (bukan `IndexTab`). Alasan: halamannya panjang dan dibuka orang yang belum hafal isinya, label mono kecil tidak cukup memberi batas.
 - **Satu primary di detail:** "Upload video/foto" selama belum ada file jadi; sesudahnya "Tandai diposting".
 - **Pengaturan:** profil di panel `tint`, lalu akun, template, tampilan, sesi; daftar di `surface-card` dengan `divide-y`, tombol "Tambah" di bawah daftar.
@@ -282,7 +282,7 @@ Untuk halaman di luar app yang memperkenalkan Laci dalam satu layar (masuk, nant
 
 - Bahasa Indonesia santai-sopan, sapaan **"kamu"**. Kalimat pendek.
 - Huruf kapital hanya di awal kalimat (kecuali label laci yang memang kapital mono).
-- Istilah baku: **konten** (satu video), **file jadi**, **bahan mentah**, **link produk**, **tag**, **akun**, **caption**, **diposting**, **catatan posting**.
+- Istilah baku: **konten** (satu video), **file**, **link produk**, **tag**, **akun**, **caption**, **diposting**, **catatan posting**.
 - Tanggal `12 Des 2026`, relatif untuk yang dekat. Zona Asia/Jakarta.
 
 ---

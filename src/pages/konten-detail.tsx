@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "rea
 import { Link, useLocation, useNavigate, useParams } from "react-router";
 import { toast } from "sonner";
 import type { HasilTempelLink, KontenDetail, KontenFile } from "@shared/api-types";
-import { PLATFORM_LABEL, PLATFORMS, tolakUbahStatus, type FilePeran, type Platform } from "@shared/konten";
+import { PLATFORM_LABEL, PLATFORMS, tolakUbahStatus, type Platform } from "@shared/konten";
 import { formatTanggal, toWIBDate } from "@shared/lib/date";
 import { MAX_CEK_LINKS } from "@shared/shopee";
 import { isiTemplate } from "@shared/template";
@@ -41,7 +41,7 @@ import {
 
 /** Isi lengkap PUT dari data konten, diganti sebagian. */
 /** File yang dipilih di halaman Buat konten, diteruskan lewat state navigasi. */
-export type StateFileBaru = { files: File[]; peran: FilePeran };
+export type StateFileBaru = { files: File[] };
 
 export function KontenDetailPage() {
   const id = Number(useParams().id);
@@ -49,7 +49,7 @@ export function KontenDetailPage() {
   const [ubahOpen, setUbahOpen] = useState(false);
   const k = q.data;
   // Satu tombol primary per layar: upload selama belum ada file jadi, sesudahnya Tandai diposting.
-  const utama = k?.file.some((f) => f.peran === "jadi") ? "posting" : "upload";
+  const utama = k?.file.length ? "posting" : "upload";
 
   return (
     <>
@@ -138,7 +138,6 @@ function JudulSeksi({
 
 function KartuKonten({ konten: k }: { konten: KontenDetail }) {
   const ubah = useUbahKonten(k.id);
-  const jadi = k.file.filter((f) => f.peran === "jadi").length;
   const terkunci = tolakUbahStatus("siap", k.posting.length > 0) !== null;
 
   return (
@@ -191,9 +190,9 @@ function KartuKonten({ konten: k }: { konten: KontenDetail }) {
             </div>
           </div>
           <dl className="grid grid-cols-3 gap-3 text-sm">
-            <Angka label="File jadi" nilai={jadi} />
-            <Angka label="Bahan mentah" nilai={k.file.length - jadi} />
+            <Angka label="File" nilai={k.file.length} />
             <Angka label="Link produk" nilai={k.link.length} />
+            <Angka label="Posting" nilai={k.posting.length} />
             {k.gdriveFolderId && (
               <div className="col-span-3">
                 <a
@@ -229,7 +228,6 @@ function Angka({ label, nilai }: { label: string; nilai: number }) {
 function FileSection({ konten: k, utama }: { konten: KontenDetail; utama: boolean }) {
   const upload = useUploadKonten(k.id);
   const drive = useTambahDariDrive(k.id);
-  const [peran, setPeran] = useState<FilePeran>("jadi");
   const [dibuka, setDibuka] = useState<KontenFile | null>(null);
 
   // File yang dipilih di halaman Buat konten langsung diupload di sini, sekali saja (ref menahan efek ganda StrictMode).
@@ -240,81 +238,47 @@ function FileSection({ konten: k, utama }: { konten: KontenDetail; utama: boolea
     const st = location.state as StateFileBaru | null;
     if (sudah.current || !st?.files?.length) return;
     sudah.current = true;
-    upload.mulai(st.files, st.peran);
+    upload.mulai(st.files);
     navigate(location.pathname, { replace: true, state: null });
   });
-
-  const grup = (["jadi", "mentah"] as const).map((p) => ({ peran: p, list: k.file.filter((f) => f.peran === p) }));
 
   return (
     <section aria-labelledby="file-label" className="surface-card flex flex-col gap-5 p-4 md:p-6">
       <JudulSeksi
         nomor={2}
         id="file-label"
-        deskripsi="Video atau foto jadi dan bahan mentahnya, tersimpan di Google Drive kamu."
+        deskripsi="Video atau foto yang siap diposting, tersimpan di Google Drive kamu."
         action={k.file.length > 0 && <span className={drawerMetaClass}>{k.file.length} file</span>}
       >
         File
       </JudulSeksi>
       <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-        <div className="flex items-center gap-3">
-          <span id="peran-label" className="text-sm text-muted-foreground">
-            Simpan sebagai
-          </span>
-          <ToggleGroup
-            type="single"
-            variant="outline"
-            value={peran}
-            onValueChange={(v) => v && setPeran(v as FilePeran)}
-            aria-labelledby="peran-label"
-          >
-            <ToggleGroupItem value="jadi" className="px-3">
-              File jadi
-            </ToggleGroupItem>
-            <ToggleGroupItem value="mentah" className="px-3">
-              Bahan mentah
-            </ToggleGroupItem>
-          </ToggleGroup>
-        </div>
+        <p className="text-xs text-muted-foreground">File diupload ke Google Drive kamu, folder Laci.</p>
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 md:flex">
-          <TombolUpload variant={utama ? "default" : "outline"} onFiles={(files) => upload.mulai(files, peran)}>
+          <TombolUpload variant={utama ? "default" : "outline"} onFiles={upload.mulai}>
             <Upload aria-hidden="true" />
             Upload video/foto
           </TombolUpload>
-          <Button variant="outline" onClick={() => drive.buka(peran)} disabled={drive.membuka}>
+          <Button variant="outline" onClick={drive.buka} disabled={drive.membuka}>
             {drive.membuka ? <Loader2 className="animate-spin" aria-hidden="true" /> : <HardDrive aria-hidden="true" />}
             Tambah dari Drive
           </Button>
         </div>
       </div>
-      <p className="-mt-2 text-xs text-muted-foreground">File diupload ke Google Drive kamu, folder Laci. Bahan mentah masuk subfolder mentah.</p>
       <DaftarUpload uploads={upload.uploads} onUlangi={upload.ulangi} onBuang={upload.buang} />
-      {k.file.length === 0
-        ? upload.uploads.length === 0 && (
-            <EmptyState
-              icon={FolderOpen}
-              title="Belum ada file"
-              description="Upload video jadi atau bahan mentahnya, atau ambil yang sudah ada di Google Drive."
-            />
-          )
-        : grup.map(
-            (g) =>
-              g.list.length > 0 && (
-                <div key={g.peran} className="flex flex-col gap-3">
-                  <h3 className="text-sm font-medium">
-                    {g.peran === "jadi" ? "File jadi" : "Bahan mentah"}{" "}
-                    <span className="font-mono text-xs text-muted-foreground tabular-nums">{g.list.length}</span>
-                  </h3>
-                  <ul className="columns-2 gap-3 md:columns-4 lg:columns-5">
-                    {g.list.map((f) => (
-                      <li key={f.id} className="mb-5 break-inside-avoid">
-                        <FileTile file={f} onOpen={() => setDibuka(f)} />
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              ),
-          )}
+      {k.file.length === 0 ? (
+        upload.uploads.length === 0 && (
+          <EmptyState icon={FolderOpen} title="Belum ada file" description="Upload video atau foto, atau ambil yang sudah ada di Google Drive." />
+        )
+      ) : (
+        <ul className="columns-2 gap-3 md:columns-4 lg:columns-5">
+          {k.file.map((f) => (
+            <li key={f.id} className="mb-5 break-inside-avoid">
+              <FileTile file={f} onOpen={() => setDibuka(f)} />
+            </li>
+          ))}
+        </ul>
+      )}
       {dibuka && <FileDialog key={dibuka.id} kontenId={k.id} file={dibuka} onClose={() => setDibuka(null)} />}
     </section>
   );

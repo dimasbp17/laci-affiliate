@@ -2,7 +2,7 @@ import { Film, ImageIcon, Loader2, Upload, X } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { useNavigate } from "react-router";
 import { toast } from "sonner";
-import { tipeDariMime, type FilePeran } from "@shared/konten";
+import { tipeDariMime } from "@shared/konten";
 import { kontenCreateSchema } from "@shared/schemas";
 import { pecahTag } from "@shared/tag";
 import { DrawerLabel } from "@/components/drawer-label";
@@ -12,7 +12,6 @@ import { PageHeader } from "@/components/page-header";
 import { TagInput } from "@/components/tag-input";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { errorMessage } from "@/lib/api";
 import { useBuatKonten } from "@/lib/konten";
 import type { StateFileBaru } from "@/pages/konten-detail";
@@ -29,7 +28,6 @@ export function KontenBaruPage() {
   const [judul, setJudul] = useState("");
   const [tag, setTag] = useState("");
   const [files, setFiles] = useState<File[]>([]);
-  const [peran, setPeran] = useState<FilePeran>("jadi");
   const [error, setError] = useState<{ judul?: string; tag?: string }>({});
 
   function pilih(baru: File[]) {
@@ -49,7 +47,7 @@ export function KontenBaruPage() {
     setError({});
     buat.mutate(hasil.data, {
       onSuccess: ({ konten }) => {
-        const state: StateFileBaru | null = files.length ? { files, peran } : null;
+        const state: StateFileBaru | null = files.length ? { files } : null;
         // replace: tombol kembali dari detail tidak kembali ke form yang sudah tersimpan.
         navigate(`/konten/${konten.id}`, { replace: true, state });
       },
@@ -84,26 +82,7 @@ export function KontenBaruPage() {
           <DrawerLabel nomor={2} id="file-label">
             File (opsional)
           </DrawerLabel>
-          <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-            <div className="flex items-center gap-3">
-              <span id="peran-label" className="text-sm text-muted-foreground">
-                Simpan sebagai
-              </span>
-              <ToggleGroup
-                type="single"
-                variant="outline"
-                value={peran}
-                onValueChange={(v) => v && setPeran(v as FilePeran)}
-                aria-labelledby="peran-label"
-              >
-                <ToggleGroupItem value="jadi" className="px-3">
-                  File jadi
-                </ToggleGroupItem>
-                <ToggleGroupItem value="mentah" className="px-3">
-                  Bahan mentah
-                </ToggleGroupItem>
-              </ToggleGroup>
-            </div>
+          <div className="flex">
             <TombolUpload variant="outline" onFiles={pilih}>
               <Upload aria-hidden="true" />
               Pilih video/foto

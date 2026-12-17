@@ -6,7 +6,6 @@ import type {
   HasilHapusKonten,
   HasilTempelLink,
   KontenDetail,
-  KontenFile,
   KontenHalaman,
   TagDipakai,
   TemplateCaption,
@@ -103,13 +102,9 @@ export function useHapusKonten(id: number) {
 }
 
 export const useTambahFile = (id: number) =>
-  useMutasiKonten(({ peran, files }: { peran: FilePeran; files: FileDrive[] }) =>
+  // Tanpa peran = "jadi" (bawaan API). Peran hanya dikirim saat mengurungkan lepas file lama.
+  useMutasiKonten(({ peran, files }: { peran?: FilePeran; files: FileDrive[] }) =>
     api<{ ditambah: number }>(`/api/konten/${id}/file`, { method: "POST", body: { peran, files } }),
-  );
-
-export const useUbahPeranFile = (id: number) =>
-  useMutasiKonten(({ fileId, peran }: { fileId: number; peran: FilePeran }) =>
-    api<{ file: KontenFile }>(`/api/konten/${id}/file/${fileId}`, { method: "PATCH", body: { peran } }),
   );
 
 export const useLepasFile = (id: number) =>

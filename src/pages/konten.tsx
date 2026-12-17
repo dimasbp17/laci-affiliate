@@ -57,7 +57,7 @@ export function KontenPage() {
         <EmptyState
           icon={Clapperboard}
           title="Belum ada konten"
-          description="Satu konten = satu video. Simpan file jadi, bahan mentah, link produk, dan catatan posting-nya di satu tempat."
+          description="Satu konten = satu video. Simpan video, link produk, dan catatan posting-nya di satu tempat."
           action={
             <Button asChild>
               <Link to="/konten/baru">

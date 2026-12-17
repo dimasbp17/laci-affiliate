@@ -100,7 +100,7 @@ export function LandingIsi() {
 
 const MASALAH: [string, string][] = [
   [
-    "File jadi dan bahan mentah tersebar di mana-mana.",
+    "Video affiliate tersebar di mana-mana.",
     "Galeri HP, Drive, folder unduhan. Mencari satu video lama berarti membuka tiga tempat.",
   ],
   [
@@ -172,21 +172,13 @@ const LANGKAH: { judul: string; isi: string; ui: ReactNode }[] = [
     ),
   },
   {
-    judul: "Simpan file jadi dan bahan mentah",
-    isi: "Upload dari HP atau laptop langsung ke Drive, atau pilih file yang sudah ada di sana. Bahan mentah masuk subfolder mentah.",
+    judul: "Simpan videonya",
+    isi: "Upload dari HP atau laptop langsung ke Drive, atau pilih file yang sudah ada di sana.",
     ui: (
-      <div className="grid max-w-96 grid-cols-[minmax(0,1fr)_minmax(0,2fr)] gap-4">
-        <div className="flex flex-col gap-2">
-          <p className="text-xs font-medium">File jadi</p>
-          <TileContoh alt="Contoh file jadi" />
-        </div>
-        <div className="flex flex-col gap-2">
-          <p className="text-xs font-medium">Bahan mentah</p>
-          <div className="grid grid-cols-2 gap-3">
-            <TileContoh alt="Contoh bahan mentah 1" />
-            <TileContoh alt="Contoh bahan mentah 2" />
-          </div>
-        </div>
+      <div className="grid max-w-96 grid-cols-3 gap-3">
+        <TileContoh alt="Contoh video 1" />
+        <TileContoh alt="Contoh video 2" />
+        <TileContoh alt="Contoh foto" />
       </div>
     ),
   },

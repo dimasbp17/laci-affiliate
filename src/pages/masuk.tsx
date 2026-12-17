@@ -19,7 +19,7 @@ const ERRORS: Record<string, string> = {
 };
 
 const KEUNGGULAN = [
-  ["Konten di Drive", "File jadi dan bahan mentah tersimpan di Google Drive kamu sendiri."],
+  ["Konten di Drive", "Video dan foto tersimpan di Google Drive kamu sendiri."],
   ["Link produk", "Tempel semua link yang dipakai, tahu produk mana yang sudah ada di video lain."],
   ["Catat posting", "Catat tiap video diposting di akun mana dan kapan."],
 ] as const;

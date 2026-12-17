@@ -1,7 +1,7 @@
 import { CircleAlert, CircleCheck, Loader2, RotateCw, X } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
-import { tipeDariMime, type FilePeran } from "@shared/konten";
+import { tipeDariMime } from "@shared/konten";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { api, errorMessage } from "@/lib/api";
@@ -12,13 +12,12 @@ import { useTambahFile } from "@/lib/konten";
 type Upload = {
   key: string;
   file: File;
-  peran: FilePeran;
   progress: number;
   status: "antri" | "upload" | "selesai" | "gagal";
   error?: string;
 };
 
-/** Upload dari perangkat ke folder Drive konten (file mentah ke subfolder mentah/), satu per satu, lalu dicatat di konten. */
+/** Upload dari perangkat ke folder Drive konten, satu per satu, lalu dicatat di konten. */
 export function useUploadKonten(kontenId: number) {
   const tambah = useTambahFile(kontenId);
   const [uploads, setUploads] = useState<Upload[]>([]);
@@ -34,11 +33,9 @@ export function useUploadKonten(kontenId: number) {
   }, [berjalan]);
 
   async function jalankan(antrian: Upload[]) {
-    // Satu antrian selalu satu peran (lihat mulai/ulangi), jadi cukup satu folder.
-    const peran = antrian[0]!.peran;
     let folderId: string;
     try {
-      ({ folderId } = await api<{ folderId: string }>(`/api/konten/${kontenId}/folder${peran === "mentah" ? "?peran=mentah" : ""}`, { method: "POST" }));
+      ({ folderId } = await api<{ folderId: string }>(`/api/konten/${kontenId}/folder`, { method: "POST" }));
     } catch (err) {
       antrian.forEach((u) => ubah(u.key, { status: "gagal", error: errorMessage(err) }));
       return;
@@ -48,7 +45,7 @@ export function useUploadKonten(kontenId: number) {
       ubah(u.key, { status: "upload", progress: 0, error: undefined });
       try {
         const file = await uploadKeDrive(u.file, folderId, (p) => ubah(u.key, { progress: Math.round(p * 100) }));
-        await tambah.mutateAsync({ peran, files: [file] });
+        await tambah.mutateAsync({ files: [file] });
         ubah(u.key, { status: "selesai", progress: 100 });
         berhasil++;
       } catch (err) {
@@ -60,11 +57,11 @@ export function useUploadKonten(kontenId: number) {
     setUploads((list) => list.filter((x) => x.status !== "selesai"));
   }
 
-  function mulai(files: File[], peran: FilePeran) {
+  function mulai(files: File[]) {
     const media = files.filter((f) => tipeDariMime(f.type));
     if (media.length < files.length) toast.error("File selain video dan foto dilewati");
     if (media.length === 0) return;
-    const baru = media.map((file): Upload => ({ key: crypto.randomUUID(), file, peran, progress: 0, status: "antri" }));
+    const baru = media.map((file): Upload => ({ key: crypto.randomUUID(), file, progress: 0, status: "antri" }));
     setUploads((u) => [...u, ...baru]);
     void jalankan(baru);
   }
@@ -85,7 +82,7 @@ export function useUploadKonten(kontenId: number) {
 export function useTambahDariDrive(kontenId: number) {
   const tambah = useTambahFile(kontenId);
   const [membuka, setMembuka] = useState(false);
-  async function buka(peran: FilePeran) {
+  async function buka() {
     setMembuka(true);
     try {
       const files = await pilihDariDrive();
@@ -93,7 +90,7 @@ export function useTambahDariDrive(kontenId: number) {
       const media = files.filter((f) => tipeDariMime(f.mimeType));
       if (media.length < files.length) toast.error("File selain video dan foto dilewati");
       if (media.length === 0) return;
-      const { ditambah } = await tambah.mutateAsync({ peran, files: media });
+      const { ditambah } = await tambah.mutateAsync({ files: media });
       toast.success(ditambah ? `${ditambah} file ditambahkan` : "Semua file itu sudah ada di konten ini");
     } catch (err) {
       toast.error(errorMessage(err));
@@ -137,15 +134,7 @@ export function TombolUpload({
   );
 }
 
-export function DaftarUpload({
-  uploads,
-  onUlangi,
-  onBuang,
-}: {
-  uploads: Upload[];
-  onUlangi: (u: Upload) => void;
-  onBuang: (key: string) => void;
-}) {
+export function DaftarUpload({ uploads, onUlangi, onBuang }: { uploads: Upload[]; onUlangi: (u: Upload) => void; onBuang: (key: string) => void }) {
   if (uploads.length === 0) return null;
   return (
     <ul className="flex flex-col divide-y rounded-xl border" aria-label="Upload ke Google Drive">
