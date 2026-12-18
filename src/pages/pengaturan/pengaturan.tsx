@@ -1,4 +1,4 @@
-import { ArrowLeftRight, Loader2, LogOut, Palette, Trash2 } from "lucide-react";
+import { ArrowLeftRight, Loader2, LogOut, Mail, Palette, Trash2 } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { Link } from "react-router";
 import { toast } from "sonner";
@@ -45,13 +45,21 @@ export function PengaturanPage() {
 
       <section aria-labelledby="sesi-label" className="flex flex-col gap-4">
         <DrawerLabel nomor={5} id="sesi-label">
-          Sesi
+          Sesi & bantuan
         </DrawerLabel>
         <ul className="surface-card divide-y overflow-hidden">
           <BarisSesi judul="Ganti akun Google" keterangan="Masuk dengan akun Google lain. Isi laci tiap akun terpisah.">
             <Button variant="outline" disabled={sibuk} onClick={() => ganti.mutate()}>
               {ganti.isPending ? <Loader2 className="animate-spin" aria-hidden="true" /> : <ArrowLeftRight aria-hidden="true" />}
               Ganti akun
+            </Button>
+          </BarisSesi>
+          <BarisSesi judul="Kirim masukan" keterangan="Ada yang error atau ide fitur? Kirim email ke laci@dimasbp.my.id.">
+            <Button asChild variant="ghost">
+              <a href="mailto:laci@dimasbp.my.id?subject=Masukan%20untuk%20Laci">
+                <Mail aria-hidden="true" />
+                Kirim
+              </a>
             </Button>
           </BarisSesi>
           <BarisSesi judul="Keluar" keterangan="Tutup sesi Laci di perangkat ini.">
