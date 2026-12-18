@@ -15,8 +15,7 @@
     {
       "binding": "DB",
       "database_name": "laci-db",
-      // Ganti dengan id dari `wrangler d1 create laci-db --location apac` (lihat README).
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "338c158d-2077-4254-91a3-ae6f49cd55bd",
       "migrations_dir": "migrations"
     }
   ]
