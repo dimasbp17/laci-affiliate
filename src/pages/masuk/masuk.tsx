@@ -1,4 +1,4 @@
-import { Check, CircleAlert } from "lucide-react";
+import { Check, CircleAlert, SquareCheck } from "lucide-react";
 import type { CSSProperties } from "react";
 import { Link, Navigate, useSearchParams } from "react-router";
 import { DrawerLabel } from "@/components/drawer-label";
@@ -14,7 +14,7 @@ import { cn } from "@/lib/utils";
 const ERRORS: Record<string, string> = {
   batal: "Login dibatalkan. Coba lagi kalau sudah siap.",
   kedaluwarsa: "Proses login kedaluwarsa. Ulangi masuk dengan Google.",
-  izin_drive: "Laci butuh izin Google Drive untuk membuka file yang kamu pilih. Masuk lagi dan centang izin Drive.",
+  izin_drive: "Laci butuh izin Google Drive untuk menyimpan dan membuka kontenmu. Masuk lagi, lalu centang kotak Google Drive di layar Google.",
   gagal: "Gagal masuk dengan Google. Coba lagi.",
 };
 
@@ -106,6 +106,13 @@ export function MasukPage() {
           {error && <Galat kode={error in ERRORS ? error : "gagal"} />}
 
           <div className="flex flex-col gap-3">
+            {/* Kotak Drive di layar Google tidak tercentang secara bawaan dan mudah terlewat; petunjuknya sebelum tombol. */}
+            <p className="flex gap-2.5 rounded-xl bg-tint p-3 text-sm leading-relaxed text-tint-foreground">
+              <SquareCheck className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
+              <span>
+                Di layar Google berikutnya, <strong className="font-semibold">centang kotak Google Drive</strong> sebelum menekan Lanjutkan.
+              </span>
+            </p>
             {/* Warna tombol & logo G mengikuti panduan branding "Sign in with Google" (tema terang/gelap Google),
                 satu-satunya pengecualian aturan "tanpa warna merek" di DESIGN.md. Radius & tinggi = tombol Laci. */}
             <Button
@@ -148,7 +155,7 @@ export function MasukPage() {
               <span id="izin-judul">IZIN GOOGLE</span>
             </IndexTab>
             <div className="flex w-full flex-col gap-3 rounded-2xl rounded-tl-none bg-tint p-5 text-tint-foreground">
-              <p className="text-sm font-medium">Di layar Google, centang izin Drive supaya Laci bisa menyimpan dan membuka kontenmu.</p>
+              <p className="text-sm font-medium">Kenapa Laci butuh izin Google Drive?</p>
               <ul className="flex flex-col gap-2">
                 {IZIN.map((isi) => (
                   <li key={isi} className="flex gap-2.5 text-xs leading-relaxed">
