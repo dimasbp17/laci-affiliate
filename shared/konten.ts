@@ -36,9 +36,3 @@ export function tolakUbahStatus(status: KontenStatus, adaPosting: boolean): stri
   if (!adaPosting && status === "diposting") return "Pilih Diposting di status konten supaya akun, platform, dan tanggalnya tercatat.";
   return null;
 }
-
-/** Posting dianggap sama (digabung, tidak dicatat dua kali) kalau akun, platform, dan tanggalnya sama. */
-export const postingSama = (
-  a: { akunId: number | null; platform: Platform | null; tanggalPosting: Date },
-  b: { akunId: number | null; platform: Platform | null; tanggalPosting: Date },
-) => a.akunId === b.akunId && a.platform === b.platform && a.tanggalPosting.getTime() === b.tanggalPosting.getTime();

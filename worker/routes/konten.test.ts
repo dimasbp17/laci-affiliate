@@ -87,3 +87,45 @@ describe("PUT /api/konten/:id ganti nama folder Drive", () => {
     expect(((await (await ubah(1, "Lampu baca")).json()) as { folder?: string }).folder).toBeUndefined();
   });
 });
+
+const kirim = (path: string, body: unknown) =>
+  app.request(
+    path,
+    {
+      method: "POST",
+      headers: { Cookie: `laci_sid=${TOKEN}`, Origin: "http://localhost", "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    },
+    env,
+  );
+
+describe("POST /api/konten", () => {
+  it("konten dan tagnya tersimpan bersama", async () => {
+    const res = await kirim("/api/konten", { judul: "Botol minum", tag: ["dapur", "promo"] });
+    expect(res.status).toBe(201);
+    const { konten } = (await res.json()) as { konten: { id: number; tag: string[] } };
+    expect(konten.tag).toEqual(["dapur", "promo"]);
+    expect(sqlite.prepare("SELECT count(*) n FROM konten_tag WHERE konten_id = ?").get(konten.id)).toEqual({ n: 2 });
+  });
+});
+
+describe("POST /api/konten/:id/posting", () => {
+  const catat = (tanggalPosting: string) => kirim("/api/konten/3/posting", { platform: "tiktok", tanggalPosting });
+
+  // shortcut: D1 palsu di tes menjalankan request berurutan, jadi balapan dua kirim tidak bisa ditiru; yang dites hanya penggabungan.
+  it("kirim ulang dengan akun, platform, tanggal sama → digabung, satu catatan", async () => {
+    expect((await catat("2026-12-10")).status).toBe(201);
+    const ulang = await catat("2026-12-10");
+    expect(ulang.status).toBe(200);
+    expect(((await ulang.json()) as { digabung: boolean }).digabung).toBe(true);
+    expect(sqlite.prepare("SELECT count(*) n FROM posting WHERE konten_id = 3").get()).toEqual({ n: 1 });
+    expect(sqlite.prepare("SELECT status FROM konten WHERE id = 3").get()).toEqual({ status: "diposting" });
+  });
+
+  it("tanggal beda → catatan baru", async () => {
+    const res = await catat("2026-12-11");
+    expect(res.status).toBe(201);
+    expect(((await res.json()) as { digabung: boolean }).digabung).toBe(false);
+    expect(sqlite.prepare("SELECT count(*) n FROM posting WHERE konten_id = 3").get()).toEqual({ n: 2 });
+  });
+});

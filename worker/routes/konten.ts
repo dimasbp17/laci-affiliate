@@ -1,7 +1,7 @@
-import { and, count, desc, eq, getTableColumns, inArray, ne, sql, type SQL } from "drizzle-orm";
+import { and, count, desc, eq, getTableColumns, inArray, isNull, ne, notExists, sql, type SQL } from "drizzle-orm";
 import { Hono } from "hono";
 import type { HasilHapusKonten, HasilLepasFile, HasilTempelLink, HasilUbahKonten } from "@shared/api-types";
-import { postingSama, tipeDariMime, tolakUbahStatus, type KontenTipe } from "@shared/konten";
+import { tipeDariMime, tolakUbahStatus, type KontenTipe } from "@shared/konten";
 import { KONTEN_PER_HALAMAN, parseKontenQuery } from "@shared/konten-filter";
 import { tambahHari, toWIBDate, wibDateToInstant } from "@shared/lib/date";
 import { namaFolderKonten, namaFolderProduk } from "@shared/lib/drive";
@@ -475,17 +475,41 @@ kontenRoutes.post("/:id/posting", async (c) => {
 
   // Link dulu: kalau ditolak (kebanyakan), posting belum tercatat dan pengguna tinggal mengulang.
   const link = links.length ? await tempelLink(db, userId, id, links) : null;
-  const lama = await db
-    .select({ akunId: posting.akunId, platform: posting.platform, tanggalPosting: posting.tanggalPosting })
+  // Cek "sudah ada" dan insert dalam satu statement, supaya dua kirim yang hampir bersamaan tidak mencatat dua kali.
+  const sama = db
+    .select({ x: sql`1` })
     .from(posting)
-    .where(and(eq(posting.kontenId, id), eq(posting.userId, userId)));
-  const digabung = lama.some((p) => postingSama(p, baru));
-  if (!digabung) {
-    await db.batch([
-      db.insert(posting).values({ ...baru, userId, kontenId: id }),
-      db.update(konten).set({ status: "diposting", updatedAt: new Date() }).where(milikKonten(id, userId)),
-    ]);
-  }
+    .where(
+      and(
+        eq(posting.kontenId, id),
+        eq(posting.userId, userId),
+        baru.akunId === null ? isNull(posting.akunId) : eq(posting.akunId, baru.akunId),
+        eq(posting.platform, baru.platform),
+        eq(posting.tanggalPosting, baru.tanggalPosting),
+      ),
+    );
+  const [masuk] = await db.batch([
+    db
+      .insert(posting)
+      .select(
+        db
+          .select({
+            id: sql`null`.as("id"),
+            userId: konten.userId,
+            kontenId: konten.id,
+            akunId: sql`${baru.akunId}`.as("akun_id"),
+            platform: sql`${baru.platform}`.as("platform"),
+            tanggalPosting: sql`${Math.floor(baru.tanggalPosting.getTime() / 1000)}`.as("tanggal_posting"),
+            komisi: sql`null`.as("komisi"),
+            createdAt: sql`unixepoch()`.as("created_at"),
+          })
+          .from(konten)
+          .where(and(milikKonten(id, userId), notExists(sama))),
+      )
+      .returning({ id: posting.id }),
+    db.update(konten).set({ status: "diposting", updatedAt: new Date() }).where(milikKonten(id, userId)),
+  ]);
+  const digabung = masuk.length === 0;
   return c.json({ ...(await detil(db, id, userId)), digabung, link }, digabung ? 200 : 201);
 });
 
