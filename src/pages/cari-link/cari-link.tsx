@@ -1,4 +1,4 @@
-import { Loader2, Plus } from "lucide-react";
+import { Loader2, Plus, X } from "lucide-react";
 import { useEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from "react";
 import { Link, useLocation, useSearchParams } from "react-router";
 import type { HasilCariLink } from "@shared/api-types";
@@ -34,6 +34,14 @@ export function CariLinkPage() {
     }
   });
 
+  const teksRef = useRef<HTMLTextAreaElement>(null);
+  /** Kosongkan isian dan hasil, lalu siap tempel lagi. */
+  function hapus() {
+    setTeks("");
+    cari.reset();
+    teksRef.current?.focus();
+  }
+
   function submit(e?: FormEvent) {
     e?.preventDefault();
     cari.mutate(teks);
@@ -53,6 +61,7 @@ export function CariLinkPage() {
           Produk ini pernah dipakai di video mana? Tempel link Shopee di sini.
         </label>
         <Textarea
+          ref={teksRef}
           id="teks"
           rows={4}
           value={teks}
@@ -65,10 +74,16 @@ export function CariLinkPage() {
           <p id="teks-bantuan" className="text-xs text-muted-foreground">
             Satu link per baris, maksimal {MAX_CEK_LINKS}. Link pendek dan link affiliate juga bisa.
           </p>
-          <Button type="submit" disabled={cari.isPending || !teks.trim()} className="sm:px-6">
-            {cari.isPending && <Loader2 className="animate-spin" aria-hidden="true" />}
-            {cari.isPending ? "Mencari…" : "Cari"}
-          </Button>
+          <div className="flex gap-2 sm:shrink-0">
+            <Button type="button" variant="ghost" onClick={hapus} disabled={cari.isPending || (!teks && !cari.data && !cari.isError)} className="flex-1 sm:flex-none">
+              <X aria-hidden="true" />
+              Hapus
+            </Button>
+            <Button type="submit" disabled={cari.isPending || !teks.trim()} className="flex-1 sm:flex-none sm:px-6">
+              {cari.isPending && <Loader2 className="animate-spin" aria-hidden="true" />}
+              {cari.isPending ? "Mencari…" : "Cari"}
+            </Button>
+          </div>
         </div>
       </form>
 
