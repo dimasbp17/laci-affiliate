@@ -399,7 +399,18 @@ function CaptionSection({ konten: k }: { konten: KontenDetail }) {
             htmlFor="konten-template"
             hint={
               templateList.data?.length === 0
-                ? "Belum ada template. Buat di menu Pengaturan."
+                ? (
+                    <>
+                      Belum ada template. Buat di menu{" "}
+                      <Link
+                        to="/pengaturan"
+                        className="rounded text-primary underline underline-offset-4 outline-none focus-visible:ring-3 focus-visible:ring-ring"
+                      >
+                        Pengaturan
+                      </Link>
+                      .
+                    </>
+                  )
                 : "Mengganti isi caption. Link produk ikut terisi kalau sudah ditempel."
             }
           >
