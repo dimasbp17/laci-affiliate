@@ -336,6 +336,10 @@ function FileSection({ konten: k, utama }: { konten: KontenDetail; utama: boolea
 
 /* ---------- 03 Caption ---------- */
 
+/** Pilihan terakhir pengguna di perangkat ini, dipakai sebagai bawaan berikutnya. */
+const KUNCI_TEMPLATE = "laci-template-terakhir";
+const KUNCI_AKUN = "laci-akun-terakhir";
+
 function CaptionSection({ konten: k }: { konten: KontenDetail }) {
   const templateList = useTemplateList();
   const ubah = useUbahKonten(k.id);
@@ -344,13 +348,31 @@ function CaptionSection({ konten: k }: { konten: KontenDetail }) {
   // Template terakhir yang dipakai, supaya select menampilkan pilihannya.
   const [templateId, setTemplateId] = useState("");
   const berubah = caption !== (k.caption ?? "") || hashtag !== (k.hashtag ?? "");
+  const isiDengan = (isi: string) => isiTemplate(isi, { judul: k.judul, tag: k.tag, link: k.link.map((l) => l.link) });
+
+  // Caption masih kosong → isi dari template terakhir (atau satu-satunya template). Belum disimpan sampai pengguna menyimpan.
+  const sudahOtomatis = useRef(false);
+  const [otomatis, setOtomatis] = useState(false);
+  useEffect(() => {
+    if (sudahOtomatis.current || !templateList.data) return;
+    sudahOtomatis.current = true;
+    if (caption.trim()) return;
+    const list = templateList.data;
+    const t = list.find((x) => String(x.id) === localStorage.getItem(KUNCI_TEMPLATE)) ?? (list.length === 1 ? list[0] : undefined);
+    if (!t) return;
+    setTemplateId(String(t.id));
+    setCaption(isiDengan(t.isi));
+    setOtomatis(true);
+  }, [templateList.data]);
 
   function pakaiTemplate(id: string) {
     const t = templateList.data?.find((x) => String(x.id) === id);
     if (!t) return;
     const sebelumnya = caption;
     setTemplateId(id);
-    setCaption(isiTemplate(t.isi, { judul: k.judul, tag: k.tag, link: k.link.map((l) => l.link) }));
+    setOtomatis(false);
+    localStorage.setItem(KUNCI_TEMPLATE, id);
+    setCaption(isiDengan(t.isi));
     // Caption lama tertimpa → beri jalan pulang.
     toast.success(
       `Template "${t.nama}" dipakai`,
@@ -411,7 +433,9 @@ function CaptionSection({ konten: k }: { konten: KontenDetail }) {
                       .
                     </>
                   )
-                : "Mengganti isi caption. Link produk ikut terisi kalau sudah ditempel."
+                : otomatis && berubah
+                  ? "Terisi dari template terakhir. Klik Simpan caption supaya tersimpan di konten ini."
+                  : "Mengganti isi caption. Link produk ikut terisi kalau sudah ditempel."
             }
           >
             <Select value={templateId} onValueChange={pakaiTemplate} disabled={!templateList.data?.length}>
@@ -751,8 +775,9 @@ function PostingDialog({ konten: k, onClose }: { konten: KontenDetail; onClose: 
   const [platform, setPlatform] = useState<Platform>("shopee_video");
   const [tanggal, setTanggal] = useState(toWIBDate());
   const [teksLink, setTeksLink] = useState("");
-  // Default akun pertama begitu daftar akun termuat; pilihan pengguna tidak ditimpa.
-  const akunDipilih = akun ?? (akunList.data?.[0] ? String(akunList.data[0].id) : TANPA_AKUN);
+  // Bawaan: akun yang terakhir dipakai mencatat posting di perangkat ini, kalau masih ada; kalau tidak, akun pertama.
+  const terakhir = akunList.data?.find((a) => String(a.id) === localStorage.getItem(KUNCI_AKUN)) ?? akunList.data?.[0];
+  const akunDipilih = akun ?? (terakhir ? String(terakhir.id) : TANPA_AKUN);
 
   function submit(e: FormEvent) {
     e.preventDefault();
@@ -761,6 +786,7 @@ function PostingDialog({ konten: k, onClose }: { konten: KontenDetail; onClose: 
       { akunId, platform: akunId ? null : platform, tanggalPosting: tanggal, teksLink },
       {
         onSuccess: ({ digabung, link }) => {
+          if (akunId) localStorage.setItem(KUNCI_AKUN, String(akunId));
           toast.success(digabung ? "Posting ini sudah tercatat sebelumnya" : "Dicatat sebagai diposting");
           if (link?.tidakValid.length)
             toast.error(`${link.tidakValid.length} link tidak valid dan tidak disimpan. Tempel ulang di bagian Link produk.`);
