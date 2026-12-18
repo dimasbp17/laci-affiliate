@@ -1,9 +1,9 @@
 import { FileText, Loader2, Pencil, Plus, Trash2 } from "lucide-react";
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import type { TemplateCaption } from "@shared/api-types";
 import { templateSchema } from "@shared/schemas";
-import { TEMPLATE_PLACEHOLDERS } from "@shared/template";
+import { PLACEHOLDER_LABEL, sisipkan, TEMPLATE_CONTOH, TEMPLATE_PLACEHOLDERS } from "@shared/template";
 import { DrawerLabel } from "@/components/drawer-label";
 import { Field } from "@/components/form-field";
 import { ResponsiveDialog } from "@/components/responsive-dialog";
@@ -75,6 +75,23 @@ function TemplateDialog({ template, onClose }: { template: TemplateCaption | nul
   const [nama, setNama] = useState(template?.nama ?? "");
   const [isi, setIsi] = useState(template?.isi ?? "");
   const [errors, setErrors] = useState<{ nama?: string; isi?: string }>({});
+  const isiRef = useRef<HTMLTextAreaElement>(null);
+
+  function pakaiContoh(c: (typeof TEMPLATE_CONTOH)[number]) {
+    setIsi(c.isi);
+    if (!nama.trim()) setNama(c.nama);
+  }
+
+  /** Placeholder masuk di posisi kursor (atau menggantikan teks yang diseleksi), lalu fokus kembali ke isian. */
+  function sisip(placeholder: string) {
+    const el = isiRef.current;
+    const r = sisipkan(isi, el?.selectionStart ?? isi.length, el?.selectionEnd ?? isi.length, placeholder);
+    setIsi(r.teks);
+    requestAnimationFrame(() => {
+      el?.focus();
+      el?.setSelectionRange(r.kursor, r.kursor);
+    });
+  }
 
   function submit(e: FormEvent) {
     e.preventDefault();
@@ -126,27 +143,44 @@ function TemplateDialog({ template, onClose }: { template: TemplateCaption | nul
             aria-describedby={errors.nama ? "template-nama-error" : undefined}
           />
         </Field>
-        <Field
-          label="Isi"
-          htmlFor="template-isi"
-          error={errors.isi}
-          hint={
-            <>
-              Bisa pakai {TEMPLATE_PLACEHOLDERS.map((p) => <code key={p} className="mx-0.5 rounded bg-muted px-1">{p}</code>)}, terisi otomatis dari data konten.
-            </>
-          }
-        >
+        {!isi.trim() && (
+          <div className="flex flex-col gap-2">
+            <p className="text-sm font-medium">Mulai dari contoh</p>
+            <div className="flex flex-wrap gap-2">
+              {TEMPLATE_CONTOH.map((c) => (
+                <Button key={c.nama} type="button" variant="outline" onClick={() => pakaiContoh(c)}>
+                  {c.nama}
+                </Button>
+              ))}
+            </div>
+          </div>
+        )}
+        <Field label="Isi" htmlFor="template-isi" error={errors.isi} hint="Bagian dalam kurung kurawal terisi otomatis dari data konten.">
           <Textarea
+            ref={isiRef}
             id="template-isi"
             rows={5}
             maxLength={2200}
-            placeholder={"Lagi nyobain {judul}! Cek di sini:\n{daftar_link}\n{tag}"}
+            placeholder="Tulis caption kamu, atau pilih contoh di atas."
             value={isi}
             onChange={(e) => setIsi(e.target.value)}
             aria-invalid={!!errors.isi}
             aria-describedby={errors.isi ? "template-isi-error" : undefined}
           />
         </Field>
+        <div className="flex flex-col gap-2">
+          <p className="text-sm font-medium" id="template-sisip-label">
+            Sisipkan di posisi kursor
+          </p>
+          <div className="flex flex-wrap gap-2" role="group" aria-labelledby="template-sisip-label">
+            {TEMPLATE_PLACEHOLDERS.map((p) => (
+              <Button key={p} type="button" variant="outline" onClick={() => sisip(p)}>
+                <Plus aria-hidden="true" />
+                {PLACEHOLDER_LABEL[p]}
+              </Button>
+            ))}
+          </div>
+        </div>
       </form>
     </ResponsiveDialog>
   );

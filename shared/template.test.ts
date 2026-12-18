@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isiTemplate } from "./template.ts";
+import { isiTemplate, sisipkan } from "./template.ts";
 
 const k = { judul: "Review lampu tidur", tag: ["lampu", "kamar tidur"], link: ["https://s.shopee.co.id/a", "https://s.shopee.co.id/b"] };
 
@@ -14,5 +14,14 @@ describe("isiTemplate", () => {
   });
   it("placeholder tak dikenal dan placeholder v1 dibiarkan", () => {
     expect(isiTemplate("{diskon} {harga}", k)).toBe("{diskon} {harga}");
+  });
+});
+
+describe("sisipkan", () => {
+  it("di posisi kursor", () => {
+    expect(sisipkan("Halo !", 5, 5, "{judul}")).toEqual({ teks: "Halo {judul}!", kursor: 12 });
+  });
+  it("menggantikan teks yang diseleksi", () => {
+    expect(sisipkan("Cek LINK di bawah", 4, 8, "{daftar_link}")).toEqual({ teks: "Cek {daftar_link} di bawah", kursor: 17 });
   });
 });
