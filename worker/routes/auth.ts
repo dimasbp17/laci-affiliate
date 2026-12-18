@@ -13,11 +13,13 @@ export const authRoutes = new Hono<AppEnv>();
 
 const STATE_COOKIE = "laci_oauth_state";
 const VERIFIER_COOKIE = "laci_oauth_verifier";
+/** Tanda putaran kedua: kotak Drive tidak dicentang, pengguna dikirim balik ke Google sekali untuk izin Drive saja. */
+const ULANG_COOKIE = "laci_oauth_ulang";
 const OAUTH_COOKIE_PATH = "/api/auth/google";
 const DRIVE_SCOPE = "https://www.googleapis.com/auth/drive.file";
 
 function clearOAuthCookies(c: Context) {
-  for (const name of [STATE_COOKIE, VERIFIER_COOKIE]) {
+  for (const name of [STATE_COOKIE, VERIFIER_COOKIE, ULANG_COOKIE]) {
     deleteCookie(c, name, { path: OAUTH_COOKIE_PATH, secure: isHttps(c), httpOnly: true, sameSite: "Lax" });
   }
 }
@@ -28,20 +30,32 @@ authRoutes.get("/status", async (c) => {
   return c.json<AuthStatus>({ user: session?.user ?? null });
 });
 
-/** Mulai login: state + PKCE verifier disimpan di cookie singkat, lalu ke Google. Publik. */
-authRoutes.get("/google/login", (c) => {
+/**
+ * Ke layar persetujuan Google: state + PKCE verifier disimpan di cookie singkat.
+ * `ulang` = sub akun yang baru saja lupa mencentang Drive: akun yang sama langsung dipakai (login_hint) dan
+ * include_granted_scopes membuat Google hanya menanyakan izin yang belum diberikan.
+ */
+function keGoogle(c: Context, ulang?: string) {
   const state = generateState();
   const verifier = generateCodeVerifier();
   const url = googleClient(c.env).createAuthorizationURL(state, verifier, GOOGLE_SCOPES);
   // offline + consent: Google selalu mengirim refresh token. select_account: daftar akun selalu muncul, supaya bisa ganti akun.
   url.searchParams.set("access_type", "offline");
-  url.searchParams.set("prompt", "select_account consent");
+  url.searchParams.set("prompt", ulang ? "consent" : "select_account consent");
+  if (ulang) {
+    url.searchParams.set("login_hint", ulang);
+    url.searchParams.set("include_granted_scopes", "true");
+  }
   // Lax (bukan Strict): cookie harus terkirim saat Google me-redirect balik ke callback.
   const opts = { path: OAUTH_COOKIE_PATH, secure: isHttps(c), httpOnly: true, sameSite: "Lax", maxAge: 600 } as const;
   setCookie(c, STATE_COOKIE, state, opts);
   setCookie(c, VERIFIER_COOKIE, verifier, opts);
+  if (ulang) setCookie(c, ULANG_COOKIE, "1", opts);
   return c.redirect(url.toString());
-});
+}
+
+/** Mulai login. Publik. */
+authRoutes.get("/google/login", (c) => keGoogle(c));
 
 /**
  * Kembali dari Google. Semua kegagalan diarahkan ke /masuk?error=<kode> (lihat src/pages/masuk/masuk.tsx).
@@ -51,18 +65,22 @@ authRoutes.get("/google/callback", async (c) => {
   const { code, state, error } = c.req.query();
   const savedState = getCookie(c, STATE_COOKIE);
   const verifier = getCookie(c, VERIFIER_COOKIE);
+  const sudahUlang = getCookie(c, ULANG_COOKIE) === "1";
   clearOAuthCookies(c);
 
-  if (error) return c.redirect("/masuk?error=batal");
+  // Batal di putaran kedua = menolak izin Drive, bukan membatalkan login.
+  if (error) return c.redirect(sudahUlang ? "/masuk?error=izin_drive" : "/masuk?error=batal");
   if (!code || !state || !savedState || !verifier || state !== savedState) return c.redirect("/masuk?error=kedaluwarsa");
 
   try {
     const tokens = await googleClient(c.env).validateAuthorizationCode(code, verifier);
     // Pengguna bisa tidak mencentang izin Drive di layar persetujuan Google.
     if (!tokens.hasScopes() || !tokens.scopes().includes(DRIVE_SCOPE)) {
-      // Hanya nama izin, tanpa email/token: untuk melacak kenapa Google tidak memberi izin Drive.
-      console.warn("Login tanpa izin Drive", { scopes: tokens.hasScopes() ? tokens.scopes() : null });
-      return c.redirect("/masuk?error=izin_drive");
+      // Hanya nama izin, tanpa email/token: untuk melacak seberapa sering kotak Drive terlewat.
+      console.warn("Login tanpa izin Drive", { ulang: sudahUlang, scopes: tokens.hasScopes() ? tokens.scopes() : null });
+      if (sudahUlang) return c.redirect("/masuk?error=izin_drive");
+      // Sekali saja: kembali ke Google untuk izin Drive, tanpa halaman error di tengah.
+      return keGoogle(c, (decodeIdToken(tokens.idToken()) as { sub: string }).sub);
     }
     if (!tokens.hasRefreshToken()) return c.redirect("/masuk?error=gagal");
 
