@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { MAX_CEK_LINKS } from "@shared/shopee";
 import { tempelContoh, TEKS_CONTOH } from "./demo-link";
 
 describe("tempelContoh", () => {
@@ -26,8 +27,8 @@ describe("tempelContoh", () => {
     expect(tempelContoh("shopee.co.id/product/1/2", new Set(["1.2"]))).toEqual({ link: [], tidakValid: [], dilewati: 1 });
   });
 
-  it("lebih dari 50 link ditolak", () => {
-    const teks = Array.from({ length: 51 }, (_, i) => `shopee.co.id/product/1/${i}`).join("\n");
+  it(`lebih dari ${MAX_CEK_LINKS} link ditolak`, () => {
+    const teks = Array.from({ length: MAX_CEK_LINKS + 1 }, (_, i) => `shopee.co.id/product/1/${i}`).join("\n");
     expect(tempelContoh(teks)).toHaveProperty("error");
   });
 });

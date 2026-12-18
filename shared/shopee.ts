@@ -4,7 +4,7 @@ const PRODUCT_HOSTS = new Set(["shopee.co.id", "www.shopee.co.id", "m.shopee.co.
 /** Link pendek yang harus di-resolve di server (worker/lib/resolve-link.ts). */
 export const SHORT_HOSTS = new Set(["shp.ee", "id.shp.ee", "s.shopee.co.id"]);
 /** Batas link sekali cek (di sini, bukan di schemas.ts, supaya landing tidak ikut memuat zod). */
-export const MAX_CEK_LINKS = 50;
+export const MAX_CEK_LINKS = 20;
 
 export interface ShopeeIds {
   shopId: string;
