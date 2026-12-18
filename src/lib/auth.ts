@@ -33,6 +33,15 @@ export function useHapusAkun() {
   });
 }
 
+/** Keluar lalu langsung ke Google; prompt=select_account membuat Google menampilkan daftar akun. */
+export function useGantiAkun() {
+  return useMutation({
+    mutationFn: () => api<{ ok: true }>("/api/auth/logout", { method: "POST" }),
+    // Navigasi penuh sekaligus membuang cache data akun lama. Gagal logout (mis. sesi sudah habis) tetap lanjut.
+    onSettled: () => window.location.assign("/api/auth/google/login"),
+  });
+}
+
 export function useLogout() {
   const qc = useQueryClient();
   return useMutation({

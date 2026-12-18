@@ -1,5 +1,5 @@
-import { Loader2, LogOut, Palette, Trash2 } from "lucide-react";
-import { useState } from "react";
+import { ArrowLeftRight, Loader2, LogOut, Palette, Trash2 } from "lucide-react";
+import { useState, type ReactNode } from "react";
 import { Link } from "react-router";
 import { toast } from "sonner";
 import { AkunSection } from "@/components/akun-section";
@@ -11,7 +11,7 @@ import { PageHeader } from "@/components/page-header";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { errorMessage } from "@/lib/api";
-import { useHapusAkun, useLogout, useMe } from "@/lib/auth";
+import { useGantiAkun, useHapusAkun, useLogout, useMe } from "@/lib/auth";
 import { useDashboard } from "@/lib/konten";
 import { LogoMark } from "@/components/logo";
 import { formatNumber } from "@shared/lib/money";
@@ -20,6 +20,8 @@ import { formatNumber } from "@shared/lib/money";
 export function PengaturanPage() {
   const me = useMe();
   const logout = useLogout();
+  const ganti = useGantiAkun();
+  const sibuk = logout.isPending || ganti.isPending;
   return (
     <>
       <PageHeader title="Pengaturan" />
@@ -45,24 +47,46 @@ export function PengaturanPage() {
         <DrawerLabel nomor={5} id="sesi-label">
           Sesi
         </DrawerLabel>
-      <div className="flex flex-col gap-3 md:max-w-xs">
-        {import.meta.env.DEV && (
-          <Button asChild variant="outline">
-            <Link to="/dev/ui">
-              <Palette aria-hidden="true" />
-              Lihat komponen (dev)
-            </Link>
-          </Button>
-        )}
-        <Button variant="outline" disabled={logout.isPending} onClick={() => logout.mutate()}>
-          <LogOut aria-hidden="true" />
-          Keluar
-        </Button>
-      </div>
+        <ul className="surface-card divide-y overflow-hidden">
+          <BarisSesi judul="Ganti akun Google" keterangan="Masuk dengan akun Google lain. Isi laci tiap akun terpisah.">
+            <Button variant="outline" disabled={sibuk} onClick={() => ganti.mutate()}>
+              {ganti.isPending ? <Loader2 className="animate-spin" aria-hidden="true" /> : <ArrowLeftRight aria-hidden="true" />}
+              Ganti akun
+            </Button>
+          </BarisSesi>
+          <BarisSesi judul="Keluar" keterangan="Tutup sesi Laci di perangkat ini.">
+            <Button variant="ghost" disabled={sibuk} onClick={() => logout.mutate()}>
+              <LogOut aria-hidden="true" />
+              Keluar
+            </Button>
+          </BarisSesi>
+          {import.meta.env.DEV && (
+            <BarisSesi judul="Komponen UI" keterangan="Hanya tampil saat pengembangan.">
+              <Button asChild variant="ghost">
+                <Link to="/dev/ui">
+                  <Palette aria-hidden="true" />
+                  Lihat
+                </Link>
+              </Button>
+            </BarisSesi>
+          )}
+        </ul>
       </section>
 
       <HapusAkun />
     </>
+  );
+}
+
+function BarisSesi({ judul, keterangan, children }: { judul: string; keterangan: string; children: ReactNode }) {
+  return (
+    <li className="flex items-center gap-3 py-3 pr-3 pl-4">
+      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <span className="text-sm font-medium">{judul}</span>
+        <span className="text-xs text-muted-foreground">{keterangan}</span>
+      </div>
+      <div className="shrink-0">{children}</div>
+    </li>
   );
 }
 

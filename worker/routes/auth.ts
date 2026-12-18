@@ -33,9 +33,9 @@ authRoutes.get("/google/login", (c) => {
   const state = generateState();
   const verifier = generateCodeVerifier();
   const url = googleClient(c.env).createAuthorizationURL(state, verifier, GOOGLE_SCOPES);
-  // offline + consent: Google selalu mengirim refresh token.
+  // offline + consent: Google selalu mengirim refresh token. select_account: daftar akun selalu muncul, supaya bisa ganti akun.
   url.searchParams.set("access_type", "offline");
-  url.searchParams.set("prompt", "consent");
+  url.searchParams.set("prompt", "select_account consent");
   // Lax (bukan Strict): cookie harus terkirim saat Google me-redirect balik ke callback.
   const opts = { path: OAUTH_COOKIE_PATH, secure: isHttps(c), httpOnly: true, sameSite: "Lax", maxAge: 600 } as const;
   setCookie(c, STATE_COOKIE, state, opts);
