@@ -55,3 +55,7 @@ export async function driveFolder(env: DriveEnv, db: Db, userId: number, nama: s
 /** Pindahkan file/folder ke Sampah Drive (bukan hapus permanen: masih bisa dipulihkan 30 hari). Isi folder ikut. */
 export const pindahKeSampah = (env: DriveEnv, db: Db, userId: number, fileId: string) =>
   driveApi(env, db, userId, `files/${encodeURIComponent(fileId)}?fields=id&supportsAllDrives=true`, { trashed: true }, "PATCH");
+
+/** Ganti nama file/folder di Drive. */
+export const gantiNama = (env: DriveEnv, db: Db, userId: number, fileId: string, nama: string) =>
+  driveApi(env, db, userId, `files/${encodeURIComponent(fileId)}?fields=id&supportsAllDrives=true`, { name: nama }, "PATCH");

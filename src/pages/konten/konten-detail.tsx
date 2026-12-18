@@ -91,7 +91,7 @@ export function KontenDetailPage() {
             <PostingSection konten={k} onTambah={() => setPostingOpen(true)} />
             <HapusKonten konten={k} />
             {postingOpen && <PostingDialog konten={k} onClose={() => setPostingOpen(false)} />}
-            <UbahKontenDialog key={k.updatedAt} konten={k} open={ubahOpen} onOpenChange={setUbahOpen} />
+            <UbahKontenDialog konten={k} open={ubahOpen} onOpenChange={setUbahOpen} />
           </>
         )
       )}

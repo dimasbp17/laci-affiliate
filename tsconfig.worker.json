@@ -20,5 +20,5 @@
     }
   },
   "include": ["worker", "shared"],
-  "exclude": ["shared/**/*.test.ts", "worker/**/*.test.ts"]
+  "exclude": ["shared/**/*.test.ts", "worker/**/*.test.ts", "worker/test-d1.ts"]
 }

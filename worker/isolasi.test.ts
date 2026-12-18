@@ -1,59 +1,16 @@
 /// <reference path="../worker-configuration.d.ts" />
-/**
- * Pengguna B tidak boleh melihat atau menghapus konten pengguna A. Aplikasi Hono asli dijalankan di atas
- * SQLite bawaan Node yang dibungkus seperti binding D1 (cukup untuk metode yang dipakai Drizzle).
- */
-import { readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
-import { DatabaseSync } from "node:sqlite";
+/** Pengguna B tidak boleh melihat atau menghapus konten pengguna A. Aplikasi Hono asli di atas D1 palsu (test-d1.ts). */
 import { beforeAll, describe, expect, it } from "vitest";
 import app from "./index";
 import { sha256Hex } from "./lib/crypto";
+import { buatD1 } from "./test-d1";
 
-const DIR = join(import.meta.dirname, "../migrations");
-const sqlite = new DatabaseSync(":memory:");
-
-type Param = string | number | bigint | null | Uint8Array;
-const keParam = (p: unknown) => (typeof p === "boolean" ? Number(p) : p) as Param;
-
-const DB = {
-  prepare: (sql: string) => ({
-    bind: (...raw: unknown[]) => {
-      const p = raw.map(keParam);
-      return {
-        all: async () => ({ results: sqlite.prepare(sql).all(...p), success: true, meta: {} }),
-        raw: async () => {
-          const s = sqlite.prepare(sql);
-          s.setReturnArrays(true);
-          return s.all(...p);
-        },
-        run: async () => (sqlite.prepare(sql).run(...p), { results: [], success: true, meta: {} }),
-        first: async () => sqlite.prepare(sql).get(...p) ?? null,
-      };
-    },
-  }),
-  batch: async (stmts: { all: () => Promise<unknown> }[]) => {
-    sqlite.exec("BEGIN");
-    try {
-      const hasil = [];
-      for (const s of stmts) hasil.push(await s.all());
-      sqlite.exec("COMMIT");
-      return hasil;
-    } catch (e) {
-      sqlite.exec("ROLLBACK");
-      throw e;
-    }
-  },
-} as unknown as D1Database;
+const { sqlite, DB } = buatD1();
 
 const TOKEN_B = "token-sesi-pengguna-b";
 const sebagaiB = (path: string, method = "GET") => app.request(path, { method, headers: { Cookie: `laci_sid=${TOKEN_B}`, Origin: "http://localhost" } }, { DB });
 
 beforeAll(async () => {
-  sqlite.exec("PRAGMA foreign_keys = ON");
-  for (const f of readdirSync(DIR).filter((f) => f.endsWith(".sql")).sort()) {
-    for (const stmt of readFileSync(join(DIR, f), "utf8").split("--> statement-breakpoint")) sqlite.exec(stmt);
-  }
   sqlite.exec(`
     INSERT INTO users (id, google_sub, email, nama) VALUES (1, 'g1', 'a@contoh.test', 'A'), (2, 'g2', 'b@contoh.test', 'B');
     INSERT INTO konten (id, user_id, judul) VALUES (1, 1, 'Konten A');

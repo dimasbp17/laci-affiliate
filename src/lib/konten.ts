@@ -9,6 +9,7 @@ import type {
   KontenDetail,
   KontenHalaman,
   TagDipakai,
+  HasilUbahKonten,
   TemplateCaption,
 } from "@shared/api-types";
 import type { FilePeran } from "@shared/konten";
@@ -89,7 +90,7 @@ export const bodyDari = (k: KontenDetail, patch: Partial<KontenUpdateInput>): Ko
 });
 
 export const useUbahKonten = (id: number) =>
-  useMutasiKonten((body: KontenUpdateInput) => api<{ konten: KontenDetail }>(`/api/konten/${id}`, { method: "PUT", body }));
+  useMutasiKonten((body: KontenUpdateInput) => api<HasilUbahKonten>(`/api/konten/${id}`, { method: "PUT", body }));
 
 export function useHapusKonten(id: number) {
   const qc = useQueryClient();

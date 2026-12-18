@@ -1,6 +1,6 @@
 import { and, count, desc, eq, getTableColumns, inArray, ne, sql, type SQL } from "drizzle-orm";
 import { Hono } from "hono";
-import type { HasilHapusKonten, HasilLepasFile, HasilTempelLink } from "@shared/api-types";
+import type { HasilHapusKonten, HasilLepasFile, HasilTempelLink, HasilUbahKonten } from "@shared/api-types";
 import { postingSama, tipeDariMime, tolakUbahStatus, type KontenTipe } from "@shared/konten";
 import { KONTEN_PER_HALAMAN, parseKontenQuery } from "@shared/konten-filter";
 import { tambahHari, toWIBDate, wibDateToInstant } from "@shared/lib/date";
@@ -17,7 +17,7 @@ import {
 import { MAX_CEK_LINKS, pecahLink, produkLinkAsli } from "@shared/shopee";
 import type { Db } from "../db/client";
 import { akun, konten, kontenFile, kontenTag, linkProduk, posting } from "../db/schema";
-import { buatFolder, driveFile, driveFolder, pindahKeSampah } from "../lib/drive";
+import { buatFolder, driveFile, driveFolder, gantiNama, pindahKeSampah } from "../lib/drive";
 import { HttpError, parseId, parseJson } from "../lib/http";
 import { resolveSemua } from "../lib/resolve-link";
 import { rencanaSampah } from "../lib/sampah";
@@ -185,14 +185,21 @@ kontenRoutes.post("/", async (c) => {
 
 kontenRoutes.get("/:id", async (c) => c.json(await detil(c.get("db"), parseId(c.req.param("id"), kontenTidakAda), c.get("user").id)));
 
-/** Ubah judul, status (draft/siap), caption, hashtag, dan tag (diganti seluruhnya). */
+/**
+ * Ubah judul, status (draft/siap), caption, hashtag, dan tag (diganti seluruhnya). Judul berubah → folder konten di
+ * Drive ikut diganti namanya (kecuali folder bersama hasil migrasi v1). Gagal di Drive tidak membatalkan simpan,
+ * hanya dilaporkan lewat `folder: "gagal"`.
+ */
 kontenRoutes.put("/:id", async (c) => {
   const id = parseId(c.req.param("id"), kontenTidakAda);
   const { tag, ...body } = await parseJson(c, kontenUpdateSchema);
   const db = c.get("db");
   const userId = c.get("user").id;
   const [[k], [p]] = await db.batch([
-    db.select({ id: konten.id }).from(konten).where(milikKonten(id, userId)),
+    db
+      .select({ judul: konten.judul, folderId: konten.gdriveFolderId, folderLama: konten.folderLama, createdAt: konten.createdAt })
+      .from(konten)
+      .where(milikKonten(id, userId)),
     db
       .select({ n: count() })
       .from(posting)
@@ -210,7 +217,16 @@ kontenRoutes.put("/:id", async (c) => {
     db.delete(kontenTag).where(and(eq(kontenTag.kontenId, id), eq(kontenTag.userId, userId))),
     ...tag.map((nama) => db.insert(kontenTag).values({ kontenId: id, userId, nama })),
   ]);
-  return c.json(await detil(db, id, userId));
+
+  let folder: HasilUbahKonten["folder"];
+  if (k.folderId && !k.folderLama && namaFolderKonten(body.judul, k.createdAt) !== namaFolderKonten(k.judul, k.createdAt)) {
+    folder = await gantiNama(c.env, db, userId, k.folderId, namaFolderKonten(body.judul, k.createdAt)).then(
+      () => "diganti" as const,
+      // Folder sudah dihapus dari Drive: dibuat ulang dengan nama baru saat upload berikutnya.
+      (e: unknown) => (e instanceof HttpError && e.code === "drive_not_found" ? undefined : ("gagal" as const)),
+    );
+  }
+  return c.json({ ...(await detil(db, id, userId)), folder });
 });
 
 /** File, tag, link, dan posting ikut terhapus lewat foreign key. File di Google Drive tidak disentuh. */

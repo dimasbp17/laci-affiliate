@@ -181,3 +181,6 @@ export type HasilHapusKonten = { ok: true; sampah?: { dipindah: number; dilewati
 
 /** DELETE /api/konten/:id/file/:fileId. `sampah` hanya ada kalau diminta (?sampah=1). */
 export type HasilLepasFile = { ok: true; sampah?: "dipindah" | "dilewati" | "gagal" };
+
+/** PUT /api/konten/:id. folder: hasil ganti nama folder Drive saat judul berubah (tidak ada = tidak perlu diganti). */
+export type HasilUbahKonten = { konten: KontenDetail; folder?: "diganti" | "gagal" };

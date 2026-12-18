@@ -19,12 +19,19 @@ export function UbahKontenDialog({ konten: k, open, onOpenChange }: { konten: Ko
   const ubah = useUbahKonten(k.id);
   const [judul, setJudul] = useState(k.judul);
   const [tag, setTag] = useState(k.tag.join(", "));
+  // Isian mulai dari data terbaru setiap dialog dibuka. Bukan lewat key: remount saat data tersimpan memutus onSuccess.
+  useEffect(() => {
+    if (!open) return;
+    setJudul(k.judul);
+    setTag(k.tag.join(", "));
+  }, [open]);
 
   function submit(e: FormEvent) {
     e.preventDefault();
     ubah.mutate(bodyDari(k, { judul, tag: pecahTag(tag) }), {
-      onSuccess: () => {
-        toast.success("Konten disimpan");
+      onSuccess: (r) => {
+        toast.success("Konten disimpan", { description: r.folder === "diganti" ? "Nama folder di Google Drive ikut diganti." : undefined });
+        if (r.folder === "gagal") toast.warning("Nama folder di Google Drive tidak bisa diganti. Ganti sendiri dari Google Drive kalau perlu.");
         onOpenChange(false);
       },
       onError: (err) => toast.error(errorMessage(err)),
@@ -36,7 +43,7 @@ export function UbahKontenDialog({ konten: k, open, onOpenChange }: { konten: Ko
       open={open}
       onOpenChange={onOpenChange}
       title="Ubah judul dan tag"
-      description="Folder di Google Drive tidak ikut berganti nama."
+      description="Nama folder konten di Google Drive ikut menyesuaikan judul."
       footer={
         <>
           <Button type="submit" form="ubah-konten" disabled={ubah.isPending}>
