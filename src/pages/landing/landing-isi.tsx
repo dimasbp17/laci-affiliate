@@ -703,8 +703,8 @@ export function Footer() {
           </nav>
           <div className="flex flex-col gap-1">
             <h2 className={labelFooter}>Kontak</h2>
-            <a href="mailto:dimasbp1726@gmail.com" className={linkFooter}>
-              dimasbp1726@gmail.com
+            <a href="mailto:laci@dimasbp.my.id" className={linkFooter}>
+              laci@dimasbp.my.id
             </a>
           </div>
         </div>

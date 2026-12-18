@@ -45,8 +45,8 @@ function Seksi({ nomor, judul, children }: { nomor: number; judul: string; child
 }
 
 const KONTAK = (
-  <a href="mailto:dimasbp1726@gmail.com" className={tautan}>
-    dimasbp1726@gmail.com
+  <a href="mailto:laci@dimasbp.my.id" className={tautan}>
+    laci@dimasbp.my.id
   </a>
 );
 
