@@ -19,7 +19,7 @@ function ThemeColorSync() {
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
   return (
-    <NextThemesProvider attribute="class" defaultTheme="system" enableSystem storageKey="laci-theme" disableTransitionOnChange>
+    <NextThemesProvider attribute="class" defaultTheme="light" enableSystem storageKey="laci-theme" disableTransitionOnChange>
       <ThemeColorSync />
       {children}
     </NextThemesProvider>

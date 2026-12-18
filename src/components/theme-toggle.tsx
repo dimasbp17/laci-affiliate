@@ -14,7 +14,7 @@ export function ThemeToggle() {
     <ToggleGroup
       type="single"
       variant="outline"
-      value={theme ?? "system"}
+      value={theme ?? "light"}
       onValueChange={(v) => v && setTheme(v)}
       aria-label="Tema tampilan"
       className="w-full"
