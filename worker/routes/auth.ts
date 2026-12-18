@@ -59,7 +59,11 @@ authRoutes.get("/google/callback", async (c) => {
   try {
     const tokens = await googleClient(c.env).validateAuthorizationCode(code, verifier);
     // Pengguna bisa tidak mencentang izin Drive di layar persetujuan Google.
-    if (!tokens.hasScopes() || !tokens.scopes().includes(DRIVE_SCOPE)) return c.redirect("/masuk?error=izin_drive");
+    if (!tokens.hasScopes() || !tokens.scopes().includes(DRIVE_SCOPE)) {
+      // Hanya nama izin, tanpa email/token: untuk melacak kenapa Google tidak memberi izin Drive.
+      console.warn("Login tanpa izin Drive", { scopes: tokens.hasScopes() ? tokens.scopes() : null });
+      return c.redirect("/masuk?error=izin_drive");
+    }
     if (!tokens.hasRefreshToken()) return c.redirect("/masuk?error=gagal");
 
     // id_token diterima langsung dari endpoint token Google lewat HTTPS, jadi tidak perlu verifikasi tanda tangan.
