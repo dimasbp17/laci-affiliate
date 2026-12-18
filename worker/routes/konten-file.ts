@@ -24,7 +24,7 @@ async function ambilFileId(db: Db, raw: string, userId: number): Promise<string>
 
 /**
  * Thumbnail dari Drive, di-proxy dengan token pengguna. thumbnailLink berumur pendek, jadi tidak disimpan;
- * browser boleh menyimpan gambarnya 5 menit. ?s=l untuk ukuran besar (pratinjau foto).
+ * browser boleh menyimpan gambarnya sehari (isi file dengan ID yang sama praktis tidak berubah). ?s=l untuk ukuran besar (pratinjau foto).
  */
 kontenFileRoutes.get("/:id/thumbnail", async (c) => {
   const db = c.get("db");
@@ -41,7 +41,7 @@ kontenFileRoutes.get("/:id/thumbnail", async (c) => {
   return new Response(img.body, {
     headers: {
       "Content-Type": img.headers.get("Content-Type") ?? "image/jpeg",
-      "Cache-Control": "private, max-age=300",
+      "Cache-Control": "private, max-age=86400",
     },
   });
 });

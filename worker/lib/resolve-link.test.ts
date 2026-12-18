@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { resolveShopeeLink } from "./resolve-link";
+import { resolveSemua, resolveShopeeLink } from "./resolve-link";
 
 const redirect = (location: string, status = 302) => new Response(null, { status, headers: { Location: location } });
 
@@ -74,5 +74,23 @@ describe("resolveShopeeLink", () => {
       throw new TypeError("fetch failed");
     }) as unknown as typeof fetch;
     expect(await resolveShopeeLink("https://shp.ee/a", down)).toEqual({ ok: false, alasan: expect.stringMatching(/tidak bisa dibuka/) });
+  });
+});
+
+describe("resolveSemua", () => {
+  it("paling banyak 6 fetch bersamaan, urutan hasil mengikuti input", async () => {
+    let jalan = 0;
+    let puncak = 0;
+    const f = (async (input: string | URL | Request) => {
+      puncak = Math.max(puncak, ++jalan);
+      await new Promise((r) => setTimeout(r, 5));
+      jalan--;
+      const n = input.toString().split("/").pop();
+      return redirect(`https://shopee.co.id/product/1/${n}`);
+    }) as typeof fetch;
+    const links = Array.from({ length: 20 }, (_, i) => `https://s.shopee.co.id/${i}`);
+    const hasil = await resolveSemua(links, f);
+    expect(puncak).toBe(6);
+    expect(hasil.map((r) => (r.ok ? r.itemId : null))).toEqual(links.map((_, i) => String(i)));
   });
 });

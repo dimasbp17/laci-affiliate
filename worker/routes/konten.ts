@@ -19,7 +19,7 @@ import type { Db } from "../db/client";
 import { akun, konten, kontenFile, kontenTag, linkProduk, posting } from "../db/schema";
 import { buatFolder, driveFile, driveFolder, pindahKeSampah } from "../lib/drive";
 import { HttpError, parseId, parseJson } from "../lib/http";
-import { resolveShopeeLink } from "../lib/resolve-link";
+import { resolveSemua } from "../lib/resolve-link";
 import { rencanaSampah } from "../lib/sampah";
 import type { AppEnv } from "../types";
 
@@ -156,16 +156,19 @@ kontenRoutes.get("/", async (c) => {
   }
   const where = and(...syarat);
 
-  const [rows, [cocok], [semua]] = await db.batch([
+  const [rows, [n]] = await db.batch([
     selectRingkas(db)
       .where(where)
       .orderBy(desc(konten.createdAt), desc(konten.id))
       .limit(KONTEN_PER_HALAMAN)
       .offset((q.halaman - 1) * KONTEN_PER_HALAMAN),
-    db.select({ n: count() }).from(konten).where(where),
-    db.select({ n: count() }).from(konten).where(milikUser),
+    // Dua hitungan dalam satu kali baca konten pengguna (D1 menagih per baris dibaca).
+    db
+      .select({ semua: count(), cocok: sql<number>`coalesce(sum(case when ${where} then 1 else 0 end), 0)`.mapWith(Number) })
+      .from(konten)
+      .where(milikUser),
   ]);
-  return c.json({ konten: rows.map(keRingkas), total: cocok?.n ?? 0, totalSemua: semua?.n ?? 0, perHalaman: KONTEN_PER_HALAMAN });
+  return c.json({ konten: rows.map(keRingkas), total: n?.cocok ?? 0, totalSemua: n?.semua ?? 0, perHalaman: KONTEN_PER_HALAMAN });
 });
 
 kontenRoutes.post("/", async (c) => {
@@ -224,7 +227,7 @@ kontenRoutes.delete("/:id", async (c) => {
 
   let rencana: ReturnType<typeof rencanaSampah> | null = null;
   if (c.req.query("sampah") === "1") {
-    const ids = (await db.select({ f: kontenFile.gdriveFileId }).from(kontenFile).where(eq(kontenFile.kontenId, id)).all()).map((r) => r.f);
+    const ids = (await db.select({ f: kontenFile.gdriveFileId }).from(kontenFile).where(and(eq(kontenFile.kontenId, id), eq(kontenFile.userId, userId))).all()).map((r) => r.f);
     const lain = new Set<string>();
     // D1 maksimal 100 parameter per query.
     for (let i = 0; i < ids.length; i += 90) {
@@ -369,7 +372,7 @@ async function tempelLink(db: Db, userId: number, kontenId: number, links: strin
   if (links.length > MAX_CEK_LINKS) {
     throw new HttpError(400, "validation", `Maksimal ${MAX_CEK_LINKS} link sekali tempel (kamu menempel ${links.length})`);
   }
-  const resolved = await Promise.all(links.map((l) => resolveShopeeLink(l)));
+  const resolved = await resolveSemua(links);
   const tidakValid: HasilTempelLink["tidakValid"] = [];
   const valid = new Map<string, { link: string; shopId: string; itemId: string }>();
   links.forEach((link, i) => {

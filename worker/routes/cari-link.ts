@@ -5,7 +5,7 @@ import { tempelLinkSchema } from "@shared/schemas";
 import { MAX_CEK_LINKS, pecahLink } from "@shared/shopee";
 import { konten, linkProduk } from "../db/schema";
 import { HttpError, parseJson } from "../lib/http";
-import { resolveShopeeLink } from "../lib/resolve-link";
+import { resolveSemua } from "../lib/resolve-link";
 import type { AppEnv } from "../types";
 
 export const cariLinkRoutes = new Hono<AppEnv>();
@@ -21,7 +21,7 @@ cariLinkRoutes.post("/", async (c) => {
     throw new HttpError(400, "validation", `Maksimal ${MAX_CEK_LINKS} link sekali cari (kamu menempel ${links.length})`);
   }
 
-  const resolved = await Promise.all(links.map((l) => resolveShopeeLink(l)));
+  const resolved = await resolveSemua(links);
   const itemIds = [...new Set(resolved.flatMap((r) => (r.ok ? [r.itemId] : [])))];
   const rows = itemIds.length
     ? await c

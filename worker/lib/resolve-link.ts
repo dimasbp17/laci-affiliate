@@ -52,3 +52,20 @@ export async function resolveShopeeLink(input: string, fetchFn: typeof fetch = f
   }
   return { ok: false, alasan: ALASAN.gagalBuka };
 }
+
+/** Worker hanya membuka 6 koneksi keluar bersamaan; sisanya antre dan timeout-nya sudah berjalan selama antre. */
+const PARALEL = 6;
+
+/** resolveShopeeLink untuk banyak link, paling banyak 6 berjalan bersamaan. Urutan hasil = urutan input. */
+export async function resolveSemua(links: readonly string[], fetchFn: typeof fetch = fetch): Promise<ResolveResult[]> {
+  const hasil: ResolveResult[] = new Array(links.length);
+  let berikut = 0;
+  const jalur = async () => {
+    while (berikut < links.length) {
+      const i = berikut++;
+      hasil[i] = await resolveShopeeLink(links[i]!, fetchFn);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(PARALEL, links.length) }, jalur));
+  return hasil;
+}
