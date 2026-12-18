@@ -175,11 +175,13 @@ kontenRoutes.post("/", async (c) => {
   const { judul, tag } = await parseJson(c, kontenCreateSchema);
   const db = c.get("db");
   const userId = c.get("user").id;
-  const { id } = (await db.insert(konten).values({ userId, judul }).returning({ id: konten.id }).get())!;
-  if (tag.length) {
-    const queries = tag.map((nama) => db.insert(kontenTag).values({ kontenId: id, userId, nama }));
-    await db.batch(queries as [(typeof queries)[number], ...typeof queries]);
-  }
+  // Satu batch supaya konten tidak tersimpan tanpa tag kalau insert tag gagal. Di dalam batch, konten terbaru
+  // milik pengguna ini adalah yang baru saja dibuat.
+  const idBaru = sql<number>`(select max(${konten.id}) from ${konten} where ${konten.userId} = ${userId})`;
+  const [[{ id }]] = await db.batch([
+    db.insert(konten).values({ userId, judul }).returning({ id: konten.id }),
+    ...tag.map((nama) => db.insert(kontenTag).values({ kontenId: idBaru, userId, nama })),
+  ]);
   return c.json(await detil(db, id, userId), 201);
 });
 
