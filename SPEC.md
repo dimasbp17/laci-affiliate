@@ -156,6 +156,28 @@ Semua query tetap WAJIB difilter `user_id`. Hapus konten ikut menghapus file/tag
 - Satu konten diposting ke beberapa platform/akun (tabel `posting`)? Default: ya.
 - Nama link produk opsional (Laci tidak mengambil data dari Shopee). Default: opsional.
 
+### Fase A (RENCANA, belum dikerjakan) — Admin
+Admin = pengelola Laci, bukan pengguna dengan hak lebih atas data orang lain. Admin mengurus akun dan melihat angka, **tidak pernah melihat isi** (judul, caption, tag, link, file). File Drive memang tidak bisa dijangkau: token `drive.file` milik masing-masing pengguna. Dikerjakan kalau pengguna sudah puluhan; sebelum itu cukup dashboard Cloudflare + `wrangler d1 execute`.
+
+**Siapa admin.** Secret `ADMIN_EMAILS` (dipisah koma). Middleware `wajibAdmin` di `/api/admin/*` mencocokkan email sesi dengan daftar itu; selain admin dapat 404 (bukan 403, supaya rute admin tidak ketahuan). Kolom `users.role` (owner/staff) tidak dipakai: itu untuk tim penjual, bukan admin situs. `Me` mendapat `admin: boolean` supaya menu Admin hanya muncul untuk admin.
+
+**Skema.** Satu kolom baru `users.nonaktif_at` (timestamp, null = aktif). Tidak ada tabel log admin di versi pertama.
+
+**Fitur versi pertama (satu halaman `/admin`, lazy):**
+1. Angka gabungan: total pengguna, pendaftar baru 7/30 hari, pengguna aktif 7/30 hari, total konten, total posting, jumlah pengguna yang koneksi Google-nya putus (tidak punya baris `google_tokens`). Satu `db.batch` berisi query `count`.
+2. Daftar pengguna (paginasi, cari email): nama, email, tanggal daftar, terakhir aktif, jumlah konten, status Google (tersambung/putus), status akun. Terakhir aktif diperkirakan dari `max(sessions.created_at, konten.updated_at, posting.created_at)`, tanpa menulis ke D1 di setiap request.
+3. Aksi per pengguna:
+   - **Nonaktifkan / aktifkan lagi.** Nonaktif → semua sesinya dihapus, login berikutnya ditolak di callback dengan pesan yang menyebut email kontak. Data tidak disentuh.
+   - **Keluarkan dari semua sesi** (hapus baris `sessions`).
+   - **Hapus akun** atas permintaan pengguna (lewat email kontak). Memakai logika yang sama dengan Hapus akun di Pengaturan: tidak menyentuh Drive. Wajib konfirmasi dengan mengetik email pengguna.
+   - Admin tidak bisa menonaktifkan atau menghapus dirinya sendiri.
+
+**Tidak dikerjakan:** melihat isi konten pengguna, masuk sebagai pengguna lain, banner pengumuman, metrik batas Cloudflare di dalam aplikasi (sudah ada di dashboard Cloudflare), grafik. Banner dan grafik bisa jadi fase berikutnya kalau dibutuhkan.
+
+**Tes wajib:** non-admin dan pengguna tanpa sesi dapat 404 di semua `/api/admin/*`; pengguna nonaktif tidak bisa login dan sesinya habis; respons admin tidak memuat judul, caption, tag, atau link (tambahkan ke `worker/isolasi.test.ts`).
+
+**Dokumen yang ikut berubah:** /privasi (sebut bahwa pengelola bisa melihat email, tanggal daftar, dan jumlah konten, tidak bisa melihat isinya), README (secret `ADMIN_EMAILS`), `.dev.vars.example`.
+
 ### Fase 6 (NANTI, jangan dikerjakan sekarang) — Import komisi
 - Import CSV laporan Shopee Affiliate → tabel `komisi` (item_id, tanggal, klik, pesanan, komisi), dicocokkan ke `link_produk` via item_id, lalu laporan konten yang paling menghasilkan. Cukup pastikan struktur kode mudah ditambah fitur ini.
 
